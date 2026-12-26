@@ -1,0 +1,76 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2091"
+    },
+    "id": "homemade.prompt-deco",
+    "version": "v1.0.0",
+    "name": "Prompt Deco",
+    "developer": "homemade",
+    "description": "Describe a style and auto-decorate your layout in the editor.",
+    "tags": ["editor", "offline"],
+    "settings": {
+        "ai-title": { "type": "title", "name": "AI (optional)" },
+        "gemini-api-key": {
+            "type": "string",
+            "name": "Gemini API Key",
+            "description": "Free key from <cy>aistudio.google.com</c>. Only needed for <cg>Use AI</c>. It is stored on this computer in plain text.",
+            "default": ""
+        },
+        "gemini-model": {
+            "type": "string",
+            "name": "Gemini Model",
+            "description": "Change this only if Google retires the default model.",
+            "default": "gemini-flash-latest"
+        },
+        "editor-title": { "type": "title", "name": "Editor" },
+        "first-color-channel": {
+            "type": "int",
+            "name": "First Color Channel",
+            "description": "The mod uses this channel and the next 5. Pick 6 that your level does not use.",
+            "default": 900,
+            "min": 1,
+            "max": 990
+        },
+        "marker-group": {
+            "type": "int",
+            "name": "Marker Group",
+            "description": "Group ID that marks decoration made by this mod. Do not use it for anything else.",
+            "default": 9990,
+            "min": 1,
+            "max": 9999
+        },
+        "editor-layer": {
+            "type": "int",
+            "name": "Editor Layer",
+            "description": "Editor layer the decoration is placed on.",
+            "default": 100,
+            "min": 0,
+            "max": 1000
+        },
+        "max-objects": {
+            "type": "int",
+            "name": "Max Objects",
+            "description": "Upper limit of decoration objects per run.",
+            "default": 15000,
+            "min": 500,
+            "max": 60000
+        },
+        "button-x": {
+            "type": "int",
+            "name": "Button Position X (%)",
+            "description": "Reopen the editor after changing.",
+            "default": 50,
+            "min": 3,
+            "max": 97
+        },
+        "button-y": {
+            "type": "int",
+            "name": "Button Position Y (%)",
+            "description": "Reopen the editor after changing.",
+            "default": 85,
+            "min": 3,
+            "max": 97
+        }
+    }
+}
