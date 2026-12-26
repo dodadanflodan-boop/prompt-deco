@@ -362,37 +362,164 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         }
     }
 
+    // ---- extra detail on the platforms: inner rim, rivets, block centres ----
+    if (options.blockDesign && density >= 0.3) {
+        for (auto const& r : runs) {
+            double const length = (r.to - r.from + 1) * kCell;
+            if (length < 30) continue;
+            double const mid = r.from * kCell + length / 2;
+            double const depth = 5.5;
+            double x = mid, y = mid;
+            if (r.dir == 0) y = (r.line + 1) * kCell - depth;
+            if (r.dir == 2) y = r.line * kCell + depth;
+            if (r.dir == 1) x = (r.line + 1) * kCell - depth;
+            if (r.dir == 3) x = r.line * kCell + depth;
+            // Object 1753 is a hairline, 30 long.
+            add({ 1753, x, y, r.dir * 90.0, (length - 8) / 30.0, 1, false, false, Accent, 5, 13 });
+            if (density < 0.6 || r.dir % 2) continue;
+            for (double at = r.from * kCell + 15; at < r.from * kCell + length; at += 30)
+                add({ 1764, at, y, 0, 0.3, 0.3, false, false, Line, 5, 16 });
+        }
+        std::set<std::pair<long long, long long>> centred;
+        for (auto const& o : layout) {
+            if (!o.target || o.kind != Kind::Solid) continue;
+            if (std::abs(o.w - 30) > 1.5 || std::abs(o.h - 30) > 1.5) continue;
+            if (!centred.insert({ std::llround(o.x), std::llround(o.y) }).second) continue;
+            double const r = noise(options.seed, o.x, o.y, 50);
+            if (r > density) continue;
+            // 1755 is a thin square outline; inside it a hexagon, cross or ring.
+            add({ 1755, o.x, o.y, 0, 0.66, 0.66, false, false, Accent, 5, 11 });
+            double const kind = noise(options.seed, o.x, o.y, 51);
+            if (kind < 0.3) add({ 396, o.x, o.y, 0, 0.55, 0.55, false, false, Line, 5, 12 });
+            else if (kind < 0.5) add({ 1755, o.x, o.y, 45, 0.36, 0.36, false, false, Line, 5, 12 });
+            else if (kind < 0.65) add({ 1764, o.x, o.y, 0, 0.55, 0.55, false, false, Accent, 5, 12 });
+        }
+    }
+
     // ---- floating details and background scenery ----
     double const top = std::max(maxY, 150.0) + 120;
+    double const base = std::max(minY, 0.0);
     if (!theme.particles.empty() && density > 0) {
-        double const step = 90;
+        double const step = theme.stars ? 60 : 90;
         for (double x = std::floor(minX / step) * step; x < maxX && !full(); x += step) {
             for (double y = std::max(30.0, std::floor((minY - 90) / step) * step + 30); y < top; y += step) {
-                if (noise(options.seed, x, y, 30) > density * 0.22) continue;
+                if (noise(options.seed, x, y, 30) > density * (theme.stars ? 0.6 : 0.22)) continue;
                 double const px = x + step * noise(options.seed, x, y, 31);
                 double const py = y + step * noise(options.seed, x, y, 32);
                 int const cx = int(std::floor(px / kCell)), cy = int(std::floor(py / kCell));
                 if (px < minX || px > maxX) continue;
                 if (blocked(cx, cy) || blocked(cx + 1, cy) || blocked(cx - 1, cy)) continue;
                 int const id = pick(theme.particles, noise(options.seed, x, y, 33));
-                double const s = 0.5 + 0.6 * noise(options.seed, x, y, 34);
-                add({ id, px, py, 0, s, s, false, false, Accent, -1, 1 });
+                double const s = (theme.stars ? 0.2 : 0.5) + 0.6 * noise(options.seed, x, y, 34);
+                add({ id, px, py, 0, s, s, false, false, theme.stars ? FarLight : Accent, -1, 1 });
             }
         }
     }
-    if (options.scenery && !theme.scenery.empty()) {
-        double const step = 300 - 120 * density;
+    if (!options.scenery) return result;
+
+    // Big compound constructions far behind the gameplay.
+    if (!theme.structures.empty()) {
+        double const step = 420 - 150 * density;
+        int column = 0;
+        for (double x = minX + 90; x < maxX + 90 && !full(); x += step, ++column) {
+            auto const kind = theme.structures[std::size_t(column + int(options.seed)) % theme.structures.size()];
+            double const px = std::clamp(x + (noise(options.seed, x, 0, 60) - 0.5) * 80, minX, maxX);
+            double const py = base + (column % 2 ? 0.72 : 0.55) * (top - base) + (noise(options.seed, x, 0, 61) - 0.5) * 50;
+            double const s = 0.8 + 0.6 * noise(options.seed, x, 0, 62);
+            double const tilt = (noise(options.seed, x, 0, 63) - 0.5) * 50;
+
+            // Places a part relative to the centre; offsets scale with the structure.
+            auto part = [&](int id, double dx, double dy, double rotation, double sx, double sy, Role role, int order) {
+                add({ id, px + dx * s, py + dy * s, rotation, sx * s, sy * s, false, false, role, -3, order });
+            };
+            auto ring = [&](double radius, Role role, int order, double turn) {
+                // 1831 is a quarter arc of radius 30 around its own position.
+                for (int q = 0; q < 4; ++q) part(1831, 0, 0, turn + q * 90, radius / 30, radius / 30, role, order);
+            };
+
+            switch (kind) {
+                case Structure::BlackHole: {
+                    part(1019, 0, 0, tilt, 0.9, 0.9, Far, 0);                  // light rays
+                    part(497, 0, 0, 0, 2.3, 2.3, Far, 1);                      // halo
+                    part(236, 0, 0, tilt, 3.4, 0.8, FarLight, 2);              // accretion disc
+                    part(236, 0, 0, tilt, 2.7, 0.55, Far, 3);
+                    for (int a = 0; a < 3; ++a) part(1058, 0, 0, tilt + a * 120, 2.4, 2.4, FarLight, 4);
+                    part(236, 0, 0, 0, 1.35, 1.35, FarLight, 5);               // event horizon
+                    part(497, 0, 0, 0, 1.2, 1.2, Fill, 6);                     // the hole
+                    part(1753, 0, 0, tilt, 6.5, 1.5, FarLight, 7);
+                    ring(84, Far, 2, tilt + 45);
+                    break;
+                }
+                case Structure::Planet: {
+                    part(497, 0, 0, 0, 1.9, 1.9, Far, 2);
+                    part(497, 14, -12, 0, 1.45, 1.45, Fill, 3);                // shadow side
+                    part(497, -20, 18, 0, 0.3, 0.3, FarLight, 4);              // craters
+                    part(236, -6, -14, 0, 0.35, 0.35, FarLight, 4);
+                    part(236, 0, 0, tilt - 12, 2.9, 0.65, FarLight, 5);        // rings
+                    part(236, 0, 0, tilt - 12, 3.5, 0.9, Far, 1);
+                    part(497, 72, 44, 0, 0.34, 0.34, FarLight, 5);             // moon
+                    ring(70, Far, 0, tilt);
+                    break;
+                }
+                case Structure::Machine: {
+                    part(138, 0, 0, tilt, 1.9, 1.9, Far, 1);
+                    part(86, 0, 0, 0, 1.3, 1.3, Far, 3);
+                    part(236, 0, 0, 0, 0.6, 0.6, FarLight, 4);
+                    part(396, 0, 0, 0, 0.9, 0.9, FarLight, 5);
+                    ring(64, FarLight, 2, tilt);
+                    for (int a = 0; a < 4; ++a) {
+                        double const angle = (tilt + a * 90) * kPi / 180;
+                        double const ux = std::cos(angle), uy = -std::sin(angle);
+                        part(1753, ux * 85, uy * 85, tilt + a * 90, 1.9, 4, Far, 0);      // spoke
+                        part(395, ux * 122, uy * 122, tilt, 0.6, 0.6, Far, 2);            // node
+                        part(1764, ux * 122, uy * 122, 0, 1, 1, FarLight, 3);
+                        part(87, ux * 46 - uy * 46, uy * 46 + ux * 46, 0, 0.55, 0.55, Far, 4); // small gear
+                    }
+                    break;
+                }
+                case Structure::Frames: {
+                    for (int a = 0; a < 4; ++a)
+                        part(1755, 0, 0, 45 + a * 14, 4.2 - a * 0.9, 4.2 - a * 0.9, a % 2 ? FarLight : Far, a);
+                    part(394, 0, 0, 0, 0.55, 0.55, Far, 5);
+                    for (int a = 0; a < 4; ++a) {
+                        double const dx = a == 0 ? 90 : a == 2 ? -90 : 0, dy = a == 1 ? 90 : a == 3 ? -90 : 0;
+                        part(1755, dx, dy, 45, 0.6, 0.6, FarLight, 2);
+                        part(1764, dx, dy, 0, 0.8, 0.8, FarLight, 3);
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Support towers from the ground up to floating platforms.
+        int lastColumn = -1000000;
+        for (auto const& r : runs) {
+            if (r.dir != 2 || (r.to - r.from) < 3) continue;
+            double const under = r.line * kCell;
+            double const cx = (r.from + r.to + 1) * kCell / 2;
+            int const col = int(cx / 120);
+            if (under < 60 || under > 900 || col == lastColumn) continue;
+            lastColumn = col;
+            for (double y = 0; y + 30 <= under && !full(); y += 30) {
+                add({ 1753, cx - 15, y + 15, 90, 1, 3, false, false, Far, -1, 0 });
+                add({ 1753, cx + 15, y + 15, 90, 1, 3, false, false, Far, -1, 0 });
+                add({ 1753, cx, y + 15, 45, 1.414, 1.5, false, false, Far, -1, 0 });
+                add({ 1753, cx, y + 15, -45, 1.414, 1.5, false, false, Far, -1, 0 });
+                add({ 1764, cx, y + 15, 0, 0.5, 0.5, false, false, FarLight, -1, 1 });
+            }
+        }
+    }
+
+    // Smaller shapes between the big constructions.
+    if (!theme.scenery.empty()) {
+        double const step = 260 - 110 * density;
         int column = 0;
         for (double x = minX + 60; x < maxX + 60 && !full(); x += step, ++column) {
             int const id = pick(theme.scenery, noise(options.seed, x, 0, 40));
-            double const s = 1.4 + 1.4 * noise(options.seed, x, 0, 41);
+            double const s = 0.7 + 0.9 * noise(options.seed, x, 0, 41);
             double const px = std::clamp(x + (noise(options.seed, x, 0, 42) - 0.5) * step * 0.4, minX, maxX);
-            double const base = std::max(minY, 0.0);
-            double const py = base + (column % 2 ? 0.75 : 0.4) * (top - base) + (noise(options.seed, x, 0, 43) - 0.5) * 60;
-            add({ id, px, py, 0, s, s, false, false, Far, -3, 1 });
-            if (noise(options.seed, x, 0, 44) < density)
-                add({ pick(theme.scenery, noise(options.seed, x, 0, 45)), std::min(px + step / 2, maxX), py + (column % 2 ? -90 : 90), 0,
-                      s * 0.5, s * 0.5, false, false, Far, -3, 0 });
+            double const py = base + (column % 2 ? 0.3 : 0.85) * (top - base) + (noise(options.seed, x, 0, 43) - 0.5) * 60;
+            add({ id, px, py, 0, s, s, false, false, Far, -3, 8 });
         }
     }
 

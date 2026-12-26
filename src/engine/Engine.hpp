@@ -19,7 +19,10 @@ struct LayoutObject {
 };
 
 // Colour roles; each one maps to its own colour channel.
-enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, RoleCount };
+enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, RoleCount };
+
+// Large background constructions, each built from many objects.
+enum class Structure { BlackHole, Planet, Machine, Frames };
 
 struct Piece {
     int id = 0;
@@ -45,6 +48,8 @@ struct Theme {
     std::vector<int> scenery;   // large background shapes
     std::vector<int> particles; // small floating details
     bool thickLines = false;
+    std::vector<Structure> structures;
+    int stars = 0; // extra small lights per screen column
 };
 
 struct Options {

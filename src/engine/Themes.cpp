@@ -81,7 +81,7 @@ Color mix(Color a, Color b, double f) {
 } // namespace
 
 std::vector<Theme> const& themes() {
-    static std::vector<Theme> const list = {
+    static std::vector<Theme> list = {
         make("neon", "Neon", 0x0A0A18, 0x2A2A70, 0x00F0FF, 0x0090FF, 0xFF2BD6, 0x7052FF,
              0x140A32, 0x0C0624, { 280, 282, 279 }, {}, {}, { 395, 396, 236 }, { 1764 }),
         make("tech", "Cyber / Tech", 0x08120F, 0x12302A, 0x2BFFB0, 0x00C46A, 0xC8FF3D, 0x2F9C7A,
@@ -112,7 +112,22 @@ std::vector<Theme> const& themes() {
              0x2A0E4E, 0x160630, { 280, 279 }, { 450, 451, 452 }, {}, { 395, 236 }, { 1764 }),
         make("minimal", "Clean / Minimal", 0x101018, 0x20202E, 0xFFFFFF, 0x8090C0, 0xD0D0E0,
              0x404058, 0x202440, 0x14162A, { 279 }, {}, {}, { 396 }, {}),
+        make("cosmos", "Cosmos (black & white)", 0x030304, 0x1E1E24, 0xF2F2F6, 0x9A9AA8, 0xB8B8C4,
+             0x5C5C68, 0x0B0B0F, 0x050507, { 282, 281, 280 }, {}, {}, { 396, 1752 }, { 1764, 1764, 1765 }),
     };
+    // Which constructions each theme builds, and how bright its far details are.
+    static bool const ready = [] {
+        using S = Structure;
+        for (auto& t : list) {
+            t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
+            if (t.key == "cosmos") { t.structures = { S::BlackHole, S::Planet, S::BlackHole, S::Machine }; t.stars = 1; }
+            else if (t.key == "space") { t.structures = { S::Planet, S::BlackHole, S::Frames }; t.stars = 1; }
+            else if (t.key == "industrial" || t.key == "hell" || t.key == "gothic") t.structures = { S::Machine, S::Frames };
+            else if (t.key == "neon" || t.key == "tech" || t.key == "city" || t.key == "ice") t.structures = { S::Frames, S::Machine };
+        }
+        return true;
+    }();
+    (void)ready;
     return list;
 }
 
@@ -142,6 +157,7 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
     t.role[Panel] = scale(primary, 0.36);
     t.role[Accent] = second;
     t.role[Far] = mix(scale(second, 0.45), primary, 0.2);
+    t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
     t.background = mix(black, primary, 0.22);
     t.ground = mix(black, primary, 0.13);
     return t;
@@ -150,6 +166,8 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
 PromptResult interpretPrompt(std::string const& prompt, std::string const& forcedKey) {
     struct Keyword { char const* word; char const* theme; };
     static Keyword const keywords[] = {
+        { "kocmoc", "cosmos" }, { "kochmoc", "cosmos" }, { "kockmoch", "cosmos" }, { "cosmos", "cosmos" },
+        { "mysterious", "cosmos" }, { "blackhole", "cosmos" }, { "monochrome", "cosmos" },
         { "neon", "neon" }, { "glowy", "neon" }, { "tron", "neon" }, { "electric", "neon" },
         { "tech", "tech" }, { "cyber", "tech" }, { "cyberpunk", "tech" }, { "matrix", "tech" },
         { "digital", "tech" }, { "computer", "tech" },
@@ -193,14 +211,17 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         if (key.empty()) key = "neon";
     }
     result.theme = themeByKey(key);
+    bool const monochrome = key == "cosmos";
 
     std::vector<Color> picked;
     std::string previous;
     for (auto const& w : list) {
         Color c;
         if (w.size() == 7 && w[0] == '#' && parseHexColor(w, c)) picked.push_back(c);
-        for (auto const& n : colors)
-            if (w == n.word) picked.push_back(hex(n.value));
+        for (auto const& n : colors) {
+            bool const greyWord = w == "grey" || w == "gray" || w == "white";
+            if (w == n.word && !(monochrome && greyWord)) picked.push_back(hex(n.value));
+        }
 
         bool const negated = previous == "no" || previous == "without";
         if (w == "glow") result.glow = negated ? 0 : 1;

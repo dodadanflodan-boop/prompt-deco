@@ -213,7 +213,9 @@ void applyColors(LevelEditorLayer* editor, Request const& request, int base) {
     Backup backup = loadBackup(editor);
     for (int role = 0; role < deco::RoleCount; ++role) {
         bool const blending = role == deco::Glow;
-        float const opacity = role == deco::Far ? theme.farOpacity : role == deco::Glow ? 0.75f : 1.f;
+        float const opacity = role == deco::Far ? theme.farOpacity
+                              : role == deco::FarLight ? 0.6f
+                              : role == deco::Glow ? 0.75f : 1.f;
         setChannel(editor, backup, base + role, theme.role[role], blending, opacity);
     }
     if (request.levelColors) {

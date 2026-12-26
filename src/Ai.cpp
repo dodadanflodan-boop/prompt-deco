@@ -23,6 +23,7 @@ web::WebFuture request(std::string const& prompt) {
         "and \"colors\", an object with hex strings like #RRGGBB for: "
         "fill (very dark block backing), panel (block design, a bit lighter than fill), "
         "line (bright block outline), glow, accent (small details), far (background shapes), "
+        "farLight (highlights on background shapes), "
         "background, ground. Keep the outlines clearly readable against the background. "
         "The player's request: {}",
         themeList, prompt
@@ -79,6 +80,7 @@ Result<deco::PromptResult> parse(web::WebResponse const& response, deco::PromptR
     read("glow", out.theme.role[deco::Glow]);
     read("accent", out.theme.role[deco::Accent]);
     read("far", out.theme.role[deco::Far]);
+    read("farLight", out.theme.role[deco::FarLight]);
     read("background", out.theme.background);
     read("ground", out.theme.ground);
     return Ok(std::move(out));

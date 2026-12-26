@@ -41,6 +41,7 @@ private:
     void save();
     void run(bool reroll);
     void finish(deco::PromptResult const& style);
+    void askAi(std::string const& prompt, std::string const& key, deco::PromptResult offline, int attempt);
     void showHelp();
 };
 

@@ -187,11 +187,24 @@ void DecoPopup::run(bool reroll) {
 
     m_busy = true;
     this->setStatus("Asking the AI...");
-    m_task.spawn(ai::request(prompt), [this, offline, key, cacheKey](web::WebResponse response) {
+    this->askAi(prompt, key, offline, 1);
+}
+
+void DecoPopup::askAi(std::string const& prompt, std::string const& key, deco::PromptResult offline, int attempt) {
+    m_task.spawn(ai::request(prompt), [this, prompt, key, offline, attempt](web::WebResponse response) {
+        // Busy servers and timeouts (negative codes) are usually temporary.
+        int const code = response.code();
+        bool const temporary = !response.ok() && (code < 0 || code == 429 || code >= 500);
+        if (temporary && attempt < 2) {
+            this->setStatus("The AI is busy, trying once more...");
+            return this->askAi(prompt, key, offline, attempt + 1);
+        }
         m_busy = false;
         auto parsed = ai::parse(response, offline);
         if (!parsed) {
-            this->setStatus(parsed.unwrapErr(), true);
+            if (!temporary) return this->setStatus(parsed.unwrapErr(), true);
+            this->finish(offline);
+            this->setStatus("The AI is busy, so this was decorated without it.", true);
             return;
         }
         auto style = std::move(parsed).unwrap();
@@ -204,7 +217,7 @@ void DecoPopup::run(bool reroll) {
             style.theme = chosen;
         }
         m_aiCache = style;
-        m_aiCacheKey = cacheKey;
+        m_aiCacheKey = key + "|" + prompt;
         this->finish(style);
     });
 }
