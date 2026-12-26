@@ -13,7 +13,7 @@ Color hex(unsigned v) {
 
 Theme make(
     char const* key, char const* name, unsigned fill, unsigned panel, unsigned line, unsigned glow,
-    unsigned accent, unsigned far, unsigned bg, unsigned ground, std::vector<int> panels,
+    unsigned accent, unsigned farColor, unsigned bg, unsigned ground, std::vector<int> panels,
     std::vector<int> surface, std::vector<int> hanging, std::vector<int> scenery,
     std::vector<int> particles, bool thick = false
 ) {
@@ -25,7 +25,7 @@ Theme make(
     t.role[Line] = hex(line);
     t.role[Glow] = hex(glow);
     t.role[Accent] = hex(accent);
-    t.role[Far] = hex(far);
+    t.role[Far] = hex(farColor);
     t.background = hex(bg);
     t.ground = hex(ground);
     t.panels = std::move(panels);
