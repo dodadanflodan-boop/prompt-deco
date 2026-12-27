@@ -125,6 +125,7 @@ std::vector<Theme> const& themes() {
         for (auto& t : list) {
             t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
             t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
+            t.role[Extra] = mix(t.role[Accent], t.role[Line], 0.5);
             if (t.key == "cosmos") {
                 t.role[Panel] = hex(0x5A5A64);
                 t.blocks = Blocks::Tiles;
@@ -138,6 +139,13 @@ std::vector<Theme> const& themes() {
                 t.key == "gothic" || t.key == "hell")
                 t.spikeRings = 1;
             if (t.key == "space" || t.key == "gothic" || t.key == "hell") t.fog = 0.12f;
+            if (t.key == "neon" || t.key == "tech" || t.key == "space" || t.key == "gothic") t.lineArt = true;
+            if (t.key == "nature") t.structures = { Structure::Forest };
+            if (t.key == "nature") t.role[Extra] = hex(0xFF7A9C);
+            if (t.key == "city") t.role[Extra] = hex(0xFFD36B);
+            if (t.key == "cosmos") t.role[Extra] = hex(0xE8E8EE);
+            if (t.key == "ocean") t.role[Extra] = hex(0xFFB03A);
+            if (t.key == "castle") t.role[Extra] = hex(0xE8B83C);
             if (t.key == "ocean") {
                 t.role[FarLight] = hex(0x8A55B0);
                 t.role[Fog] = hex(0x9FEFFF);
@@ -159,6 +167,9 @@ std::vector<Theme> const& themes() {
             else if (t.key == "space") { t.structures = { S::Planet, S::BlackHole, S::Frames }; t.stars = 1; }
             else if (t.key == "industrial" || t.key == "hell" || t.key == "gothic") t.structures = { S::Machine, S::Frames };
             else if (t.key == "neon" || t.key == "tech" || t.key == "city" || t.key == "ice") t.structures = { S::Frames, S::Machine };
+            // Set after the floating shapes above, which these replace.
+            if (t.key == "ice") t.structures = { Structure::Crystals };
+            if (t.key == "city") t.structures = { Structure::Skyline };
         }
         return true;
     }();
@@ -194,6 +205,7 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
     t.role[Far] = mix(scale(second, 0.45), primary, 0.2);
     t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
     t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
+    t.role[Extra] = mix(second, white, 0.4);
     t.background = mix(black, primary, 0.22);
     t.ground = mix(black, primary, 0.13);
     return t;

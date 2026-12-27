@@ -151,6 +151,11 @@ int main(int argc, char** argv) {
     assert(interpretPrompt("underwater shipwreck", "auto").theme.key == "ocean");
     assert(interpretPrompt("medieval castle", "auto").theme.key == "castle");
     assert(interpretPrompt("like kocmoc unleashed", "auto").theme.key == "cosmos");
+    // every landscape theme really builds its landscape
+    for (auto const& [name, structure] : { std::pair{ "castle", Structure::Castle }, std::pair{ "ocean", Structure::Reef },
+             std::pair{ "nature", Structure::Forest }, std::pair{ "ice", Structure::Crystals },
+             std::pair{ "city", Structure::Skyline } })
+        assert(themeByKey(name).structures.front() == structure);
     // beats: 120 bpm at normal speed is one beat every 155.79 units
     {
         auto b = beatPositions({}, 0, 120, 0, 0, 1000, 1);

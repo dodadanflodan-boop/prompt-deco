@@ -461,16 +461,23 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         }
     }
 
-    bool const castle = !theme.structures.empty() && theme.structures.front() == Structure::Castle;
-    bool const reef = !theme.structures.empty() && theme.structures.front() == Structure::Reef;
-    if (castle) drawCastle(canvas, area);
-    if (reef) drawReef(canvas, area);
+    // Some themes build a landscape from the ground up in place of the floating shapes.
+    bool landscape = true;
+    switch (theme.structures.empty() ? Structure::Frames : theme.structures.front()) {
+        case Structure::Castle: drawCastle(canvas, area); break;
+        case Structure::Reef: drawReef(canvas, area); break;
+        case Structure::Forest: drawForest(canvas, area); break;
+        case Structure::Crystals: drawCrystals(canvas, area); break;
+        case Structure::Skyline: drawSkyline(canvas, area); break;
+        default: landscape = false; break;
+    }
+    if (density > 0) drawAmbient(canvas, area, theme.blocks != Blocks::Wood);
 
     // Big compound constructions far behind the gameplay.
     if (!theme.structures.empty()) {
         double const step = theme.lineArt ? 640 - 200 * density : 420 - 150 * density;
         int column = 0;
-        for (double x = minX + 90; !castle && !reef && x < maxX + 90 && !full(); x += step, ++column) {
+        for (double x = minX + 90; !landscape && x < maxX + 90 && !full(); x += step, ++column) {
             auto const kind = theme.structures[std::size_t(column + int(options.seed)) % theme.structures.size()];
             double const px = std::clamp(x + (noise(options.seed, x, 0, 60) - 0.5) * 80, minX, maxX);
             double const py = base + (column % 2 ? 0.72 : 0.55) * (top - base) + (noise(options.seed, x, 0, 61) - 0.5) * 50;
@@ -488,7 +495,10 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
 
             switch (kind) {
                 case Structure::Castle:
-                case Structure::Reef: break; // built separately, from the ground up
+                case Structure::Reef:
+                case Structure::Forest:
+                case Structure::Crystals:
+                case Structure::Skyline: break; // built separately, from the ground up
                 case Structure::BlackHole: {
                     part(1019, 0, 0, tilt, 0.9, 0.9, Far, 0);                  // light rays
                     part(497, 0, 0, 0, 2.3, 2.3, Far, 1);                      // halo
@@ -545,7 +555,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         // Support towers from the ground up to floating platforms.
         int lastColumn = -1000000;
         for (auto const& r : runs) {
-            if (r.dir != 2 || (r.to - r.from) < 3 || theme.blocks == Blocks::Wood || theme.blocks == Blocks::Bricks) continue;
+            if (r.dir != 2 || (r.to - r.from) < 3 || landscape) continue;
             double const under = r.line * kCell;
             double const cx = (r.from + r.to + 1) * kCell / 2;
             int const col = int(cx / 120);

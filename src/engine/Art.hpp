@@ -24,5 +24,10 @@ void drawFog(Canvas const& c, Area const& a);
 void drawLineArt(Canvas const& c, Area const& a);
 void drawCastle(Canvas const& c, Area const& a);
 void drawReef(Canvas const& c, Area const& a);
+void drawForest(Canvas const& c, Area const& a);
+void drawCrystals(Canvas const& c, Area const& a);
+void drawSkyline(Canvas const& c, Area const& a);
+// Smaller things floating, hanging and glowing between the big shapes.
+void drawAmbient(Canvas const& c, Area const& a, bool hanging);
 
 } // namespace deco

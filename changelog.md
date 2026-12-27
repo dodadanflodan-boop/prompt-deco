@@ -1,3 +1,8 @@
+# v1.3.0
+- Much more variety: more block designs, more background shapes and small floating details.
+- New scenery: forest, ice crystals, city skyline, sea life with a shipwreck, castle gates and torches.
+- Uses 9 color channels and up to 30000 objects.
+
 # v1.2.0
 - Cosmos redone as a black-and-white style: detailed tiles, outlined spikes, smoke, zigzags and shapes.
 - New Underwater and Castle styles.

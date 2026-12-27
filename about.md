@@ -23,4 +23,4 @@ Without AI the mod works offline and reads the words listed above.
 It only places decoration objects, which have no hitbox. **Save a copy of your level first.**
 Cosmos and some dark styles draw over ordinary spikes that are not in a group. The hitboxes do not change.
 
-Colors use channels 900-907 (changeable), plus background and ground if **BG colors** is ticked.
+Colors use channels 900-908 (changeable), plus background and ground if **BG colors** is ticked.
