@@ -442,9 +442,9 @@ void drawForest(Canvas const& c, Area const& a) {
     int column = 0;
     for (double x = a.minX; x < a.maxX + 40 && !c.full(); x += step, ++column) {
         double const h = height * (0.35 + 0.45 * c.noise(x, 0, 200));
-        bool const near = column % 2 == 0;
-        Role const leaf = near ? Far : FarLight;
-        int const order = near ? 4 : 1;
+        bool const front = column % 2 == 0;
+        Role const leaf = front ? Far : FarLight;
+        int const order = front ? 4 : 1;
         if (column % 5 == 3) { // pine
             rect(c, x, ground + h * 0.2, 12, h * 0.4, Panel, -3, order);
             for (int i = 0; i < 4; ++i)
