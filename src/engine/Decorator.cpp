@@ -1,4 +1,5 @@
 #include "Engine.hpp"
+#include "Art.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -253,7 +254,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
                   h * kCell / 40.0, false, false, Fill, 5, 8 });
             // Big solid areas get one emblem so they do not read as a flat grid.
             double const ex = (cx + w / 2.0) * kCell, ey = (cy + h / 2.0) * kCell;
-            if (options.blockDesign && w >= 4 && h >= 4 && noise(options.seed, ex, ey, 5) < density)
+            if (options.blockDesign && theme.blocks == Blocks::Panels && w >= 4 && h >= 4 && noise(options.seed, ex, ey, 5) < density)
                 add({ 395, ex, ey, 0, 0.9, 0.9, false, false, Line, 5, 13 });
         }
     }
@@ -270,7 +271,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
 
     // ---- block designs ----
     std::set<std::pair<long long, long long>> done;
-    if (options.blockDesign && !theme.panels.empty()) {
+    if (options.blockDesign && theme.blocks == Blocks::Panels && !theme.panels.empty()) {
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Solid) continue;
             if (std::abs(o.w - 30) > 1.5 || std::abs(o.h - 30) > 1.5) continue;
@@ -281,6 +282,29 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
             add({ id, o.x, o.y, 0, 0.82, 0.82, false, false, Panel, 5, 10 });
             if (noise(options.seed, o.x, o.y, 3) < density * 0.18)
                 add({ 1764, o.x, o.y, 0, 1, 1, false, false, Accent, 5, 12 });
+        }
+    }
+
+    Canvas canvas { add, full, blocked, [&](double x, double y, int salt) {
+        return noise(options.seed, x, y, salt);
+    } };
+    if (options.blockDesign && theme.blocks != Blocks::Panels) {
+        for (auto const& o : layout) {
+            if (!o.target || o.kind != Kind::Solid) continue;
+            if (std::abs(o.w - 30) > 1.5 || std::abs(o.h - 30) > 1.5) continue;
+            if (!done.insert({ std::llround(o.x), std::llround(o.y) }).second) continue;
+            drawBlock(canvas, theme.blocks, o.x, o.y);
+        }
+    }
+    if (theme.spikeRings > 0) {
+        std::set<std::tuple<long long, long long, int>> drawn;
+        for (auto const& o : layout) {
+            if (!o.target || o.spike < 1 || o.spike > 4) continue;
+            if (!std::isfinite(o.drawX) || !std::isfinite(o.drawY) || !std::isfinite(o.rotation)) continue;
+            if (!(o.drawScaleX > 0 && o.drawScaleX < 100 && o.drawScaleY > 0 && o.drawScaleY < 100)) continue;
+            if (std::abs(o.drawX) > 3e6 || std::abs(o.drawY) > 3e5) continue;
+            if (!drawn.insert({ std::llround(o.drawX * 4), std::llround(o.drawY * 4), o.spike }).second) continue;
+            drawSpike(canvas, o, theme.spikeRings);
         }
     }
 
@@ -307,7 +331,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     // ---- glow under hazards ----
     if (options.glow) {
         for (auto const& o : layout) {
-            if (!o.target || o.kind != Kind::Hazard) continue;
+            if (!o.target || o.kind != Kind::Hazard || (theme.spikeRings > 1 && o.spike)) continue;
             add({ 503, o.x, o.y, o.flipY ? o.rotation + 180 : o.rotation, 1.2, 1.3, false, false, Glow, 1, 3 });
         }
     }
@@ -324,7 +348,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
                 double const cornerX = (x + (c.dx > 0 ? 1 : 0)) * kCell;
                 double const cornerY = (y + (c.dy > 0 ? 1 : 0)) * kCell;
                 add({ 504, cornerX + c.dx * 10, cornerY + c.dy * 10, c.rotation, 1, 1, false, false, Glow, 1, 2 });
-                if (density >= 0.5)
+                if (density >= 0.5 && theme.blocks == Blocks::Panels)
                     add({ 1764, cornerX - c.dx * 4, cornerY - c.dy * 4, 0, 0.6, 0.6, false, false, Accent, 5, 16 });
             }
         }
@@ -363,7 +387,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     }
 
     // ---- extra detail on the platforms: inner rim, rivets, block centres ----
-    if (options.blockDesign && density >= 0.3) {
+    if (options.blockDesign && theme.blocks == Blocks::Panels && density >= 0.3) {
         for (auto const& r : runs) {
             double const length = (r.to - r.from + 1) * kCell;
             if (length < 30) continue;
@@ -417,11 +441,36 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     }
     if (!options.scenery) return result;
 
+    Area const area { minX, maxX, base, top, density };
+    if (theme.fog > 0) drawFog(canvas, area);
+    if (theme.lineArt) {
+        drawLineArt(canvas, area);
+        // Long grey bars running above and below long platforms.
+        for (auto const& r : runs) {
+            if ((r.dir != 0 && r.dir != 2) || r.to - r.from < 7) continue;
+            double const length = (r.to - r.from + 1) * kCell;
+            double const mid = r.from * kCell + length / 2;
+            double const y = r.dir == 0 ? (r.line + 1) * kCell + 40 : r.line * kCell - 40;
+            int const row = int(std::floor(y / kCell));
+            bool free = y > 10;
+            for (int col = r.from; col <= r.to && free; ++col) free = !blocked(col, row);
+            if (!free) continue;
+            add({ 495, mid, y, 0, length * 0.8 / 40.0, 0.12, false, false, Far, -1, 2 });
+            add({ 1753, mid + length * 0.1, y + (r.dir == 0 ? 6 : -6), 0, length * 0.7 / 30.0, 1.5,
+                  false, false, FarLight, -1, 3 });
+        }
+    }
+
+    bool const castle = !theme.structures.empty() && theme.structures.front() == Structure::Castle;
+    bool const reef = !theme.structures.empty() && theme.structures.front() == Structure::Reef;
+    if (castle) drawCastle(canvas, area);
+    if (reef) drawReef(canvas, area);
+
     // Big compound constructions far behind the gameplay.
     if (!theme.structures.empty()) {
-        double const step = 420 - 150 * density;
+        double const step = theme.lineArt ? 640 - 200 * density : 420 - 150 * density;
         int column = 0;
-        for (double x = minX + 90; x < maxX + 90 && !full(); x += step, ++column) {
+        for (double x = minX + 90; !castle && !reef && x < maxX + 90 && !full(); x += step, ++column) {
             auto const kind = theme.structures[std::size_t(column + int(options.seed)) % theme.structures.size()];
             double const px = std::clamp(x + (noise(options.seed, x, 0, 60) - 0.5) * 80, minX, maxX);
             double const py = base + (column % 2 ? 0.72 : 0.55) * (top - base) + (noise(options.seed, x, 0, 61) - 0.5) * 50;
@@ -438,6 +487,8 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
             };
 
             switch (kind) {
+                case Structure::Castle:
+                case Structure::Reef: break; // built separately, from the ground up
                 case Structure::BlackHole: {
                     part(1019, 0, 0, tilt, 0.9, 0.9, Far, 0);                  // light rays
                     part(497, 0, 0, 0, 2.3, 2.3, Far, 1);                      // halo
@@ -494,7 +545,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         // Support towers from the ground up to floating platforms.
         int lastColumn = -1000000;
         for (auto const& r : runs) {
-            if (r.dir != 2 || (r.to - r.from) < 3) continue;
+            if (r.dir != 2 || (r.to - r.from) < 3 || theme.blocks == Blocks::Wood || theme.blocks == Blocks::Bricks) continue;
             double const under = r.line * kCell;
             double const cx = (r.from + r.to + 1) * kCell / 2;
             int const col = int(cx / 120);

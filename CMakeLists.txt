@@ -13,6 +13,7 @@ add_library(${PROJECT_NAME} SHARED
     src/Ai.cpp
     src/engine/Decorator.cpp
     src/engine/Themes.cpp
+    src/engine/Art.cpp
 )
 
 if (NOT DEFINED ENV{GEODE_SDK})

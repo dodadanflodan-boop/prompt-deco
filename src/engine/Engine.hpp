@@ -16,13 +16,20 @@ struct LayoutObject {
     bool flipX = false, flipY = false;
     Kind kind = Kind::Solid;
     bool target = true;       // false: only used to avoid drawing over/against it
+    // Set only for plain, unmoving spikes, which some themes redraw as outlines:
+    // 1 full, 2 half height, 3 medium, 4 tiny. The drawing position and scale go with it.
+    int spike = 0;
+    double drawX = 0, drawY = 0, drawScaleX = 1, drawScaleY = 1;
 };
 
 // Colour roles; each one maps to its own colour channel.
-enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, RoleCount };
+enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, Fog, RoleCount };
 
 // Large background constructions, each built from many objects.
-enum class Structure { BlackHole, Planet, Machine, Frames };
+enum class Structure { BlackHole, Planet, Machine, Frames, Castle, Reef };
+
+// How single blocks are drawn: with the theme's panel objects, or built from parts.
+enum class Blocks { Panels, Tiles, Wood, Bricks };
 
 struct Piece {
     int id = 0;
@@ -42,6 +49,7 @@ struct Theme {
     Color role[RoleCount];
     Color background, ground;
     float farOpacity = 0.55f;
+    float glowOpacity = 0.65f;
     std::vector<int> panels;    // 30x30 block designs
     std::vector<int> surface;   // props standing on top of platforms
     std::vector<int> hanging;   // props hanging under platforms
@@ -50,6 +58,10 @@ struct Theme {
     bool thickLines = false;
     std::vector<Structure> structures;
     int stars = 0; // extra small lights per screen column
+    Blocks blocks = Blocks::Panels;
+    int spikeRings = 0;   // outlines drawn over plain spikes: 0 keeps the game's spikes
+    float fog = 0;        // opacity of the soft clouds, 0 for none
+    bool lineArt = false; // zigzags, shapes, chevrons and bars in the background
 };
 
 struct Options {

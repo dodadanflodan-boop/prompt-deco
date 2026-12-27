@@ -113,13 +113,48 @@ std::vector<Theme> const& themes() {
         make("minimal", "Clean / Minimal", 0x101018, 0x20202E, 0xFFFFFF, 0x8090C0, 0xD0D0E0,
              0x404058, 0x202440, 0x14162A, { 279 }, {}, {}, { 396 }, {}),
         make("cosmos", "Cosmos (black & white)", 0x030304, 0x1E1E24, 0xF2F2F6, 0x9A9AA8, 0xB8B8C4,
-             0x5C5C68, 0x0B0B0F, 0x050507, { 282, 281, 280 }, {}, {}, { 396, 1752 }, { 1764, 1764, 1765 }),
+             0x5C5C68, 0x0B0B0F, 0x050507, { 282, 281, 280 }, {}, {}, { 396 }, { 1764, 1764, 1765 }),
+        make("ocean", "Underwater", 0x3B2416, 0x7A4A28, 0xD9F6FF, 0x4FD8E8, 0xE0557E, 0x176A70,
+             0x1F8FA0, 0x2E2015, {}, {}, {}, {}, { 1764 }),
+        make("castle", "Castle / Medieval", 0x3A3748, 0x5C586E, 0xC9C5DC, 0x6E66A0, 0xC23A35, 0x4A465C,
+             0x14101F, 0x0A0810, {}, {}, {}, {}, { 1764 }, true),
     };
     // Which constructions each theme builds, and how bright its far details are.
     static bool const ready = [] {
         using S = Structure;
         for (auto& t : list) {
             t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
+            t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
+            if (t.key == "cosmos") {
+                t.role[Panel] = hex(0x5A5A64);
+                t.blocks = Blocks::Tiles;
+                t.spikeRings = 2;
+                t.fog = 0.2f;
+                t.glowOpacity = 0.3f;
+                t.lineArt = true;
+                t.farOpacity = 0.6f;
+            }
+            if (t.key == "neon" || t.key == "tech" || t.key == "space" || t.key == "minimal" || t.key == "city" ||
+                t.key == "gothic" || t.key == "hell")
+                t.spikeRings = 1;
+            if (t.key == "space" || t.key == "gothic" || t.key == "hell") t.fog = 0.12f;
+            if (t.key == "ocean") {
+                t.role[FarLight] = hex(0x8A55B0);
+                t.role[Fog] = hex(0x9FEFFF);
+                t.blocks = Blocks::Wood;
+                t.structures = { Structure::Reef };
+                t.fog = 0.12f;
+                t.farOpacity = 0.85f;
+                t.glowOpacity = 0.3f;
+            }
+            if (t.key == "castle") {
+                t.role[FarLight] = hex(0x77728E);
+                t.blocks = Blocks::Bricks;
+                t.structures = { Structure::Castle };
+                t.stars = 1;
+                t.farOpacity = 1.f;
+                t.glowOpacity = 0.4f;
+            }
             if (t.key == "cosmos") { t.structures = { S::BlackHole, S::Planet, S::BlackHole, S::Machine }; t.stars = 1; }
             else if (t.key == "space") { t.structures = { S::Planet, S::BlackHole, S::Frames }; t.stars = 1; }
             else if (t.key == "industrial" || t.key == "hell" || t.key == "gothic") t.structures = { S::Machine, S::Frames };
@@ -158,6 +193,7 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
     t.role[Accent] = second;
     t.role[Far] = mix(scale(second, 0.45), primary, 0.2);
     t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
+    t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
     t.background = mix(black, primary, 0.22);
     t.ground = mix(black, primary, 0.13);
     return t;
@@ -183,7 +219,12 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         { "cosmic", "space" },
         { "candy", "candy" }, { "pastel", "candy" }, { "cute", "candy" }, { "sweet", "candy" },
         { "gothic", "gothic" }, { "goth", "gothic" }, { "horror", "gothic" }, { "creepy", "gothic" },
-        { "cave", "gothic" }, { "castle", "gothic" },
+        { "cave", "gothic" },
+        { "castle", "castle" }, { "medieval", "castle" }, { "knight", "castle" }, { "kingdom", "castle" },
+        { "fortress", "castle" },
+        { "underwater", "ocean" }, { "ocean", "ocean" }, { "sea", "ocean" }, { "water", "ocean" },
+        { "coral", "ocean" }, { "reef", "ocean" }, { "shipwreck", "ocean" }, { "bubble", "ocean" },
+        { "aquatic", "ocean" }, { "unleashed", "cosmos" },
         { "city", "city" }, { "synthwave", "city" }, { "retrowave", "city" }, { "vaporwave", "city" },
         { "sunset", "city" },
         { "minimal", "minimal" }, { "clean", "minimal" }, { "simple", "minimal" },

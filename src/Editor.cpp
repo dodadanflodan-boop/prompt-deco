@@ -91,6 +91,19 @@ std::optional<deco::Kind> kindOf(GameObject* object) {
     }
 }
 
+// The ordinary spikes that may be drawn over. Spikes in a group are left alone, because
+// triggers can move or fade them and the drawing would stay behind.
+int plainSpike(GameObject* object) {
+    if (object->m_groupCount > 0 || object->getRotationX() != object->getRotationY()) return 0;
+    switch (object->m_objectID) {
+        case 8: return 1;
+        case 39: return 2;
+        case 103: return 3;
+        case 392: return 4;
+        default: return 0;
+    }
+}
+
 void removeObjects(EditorUI* ui, std::vector<GameObject*> const& objects) {
     if (objects.empty()) return;
     auto editor = ui->m_editorLayer;
@@ -212,10 +225,11 @@ void applyColors(LevelEditorLayer* editor, Request const& request, int base) {
     auto const& theme = request.theme;
     Backup backup = loadBackup(editor);
     for (int role = 0; role < deco::RoleCount; ++role) {
-        bool const blending = role == deco::Glow;
+        bool const blending = role == deco::Glow || role == deco::Fog;
         float const opacity = role == deco::Far ? theme.farOpacity
                               : role == deco::FarLight ? 0.6f
-                              : role == deco::Glow ? 0.75f : 1.f;
+                              : role == deco::Glow ? theme.glowOpacity
+                              : role == deco::Fog ? theme.fog : 1.f;
         setChannel(editor, backup, base + role, theme.role[role], blending, opacity);
     }
     if (request.levelColors) {
@@ -314,6 +328,11 @@ Outcome apply(EditorUI* ui, Request const& request) {
         item.flipY = object->m_isFlipY;
         item.kind = *kind;
         item.target = !onlySelected || chosen.contains(object);
+        item.spike = plainSpike(object);
+        item.drawX = object->getPositionX() - offset.x;
+        item.drawY = object->getPositionY() - offset.y;
+        item.drawScaleX = std::abs(object->getScaleX());
+        item.drawScaleY = std::abs(object->getScaleY());
         if (item.target) bounds.add(item.x, item.y);
         layout.push_back(item);
     }

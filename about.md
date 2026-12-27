@@ -11,7 +11,7 @@ Select objects first to decorate only that part.
 
 ## Words it understands
 neon, tech, cyberpunk, forest, factory, gears, lava, ice, space, candy, gothic,
-synthwave, minimal, cosmos, mysterious; color names or codes like #ff8800; "no glow", "detailed", "subtle".
+synthwave, minimal, cosmos, mysterious, underwater, castle; color names or codes like #ff8800; "no glow", "detailed", "subtle".
 
 ## AI (optional)
 Add a free Gemini API key in the mod settings and tick **Use AI** to describe anything.
@@ -21,4 +21,6 @@ Without AI the mod works offline and reads the words listed above.
 
 ## Safety
 It only places decoration objects, which have no hitbox. **Save a copy of your level first.**
-Colors use channels 900-906 (changeable), plus background and ground if **BG colors** is ticked.
+Cosmos and some dark styles draw over ordinary spikes that are not in a group. The hitboxes do not change.
+
+Colors use channels 900-907 (changeable), plus background and ground if **BG colors** is ticked.

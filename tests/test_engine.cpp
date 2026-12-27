@@ -21,6 +21,7 @@ std::vector<LayoutObject> demo() {
     for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) v.push_back(obj(645 + i * 30, 15 + j * 30));
     v.push_back(obj(345, 10, Kind::Hazard, 6, 12));
     v.push_back(obj(375, 10, Kind::Hazard, 6, 12));
+    for (auto& o : v) if (o.kind == Kind::Hazard) { o.spike = 1; o.drawX = o.x; o.drawY = 15; }
     v.push_back(obj(615, 15, Kind::Slope));
     auto down = obj(750, 75, Kind::Slope); down.flipX = true; v.push_back(down);
     for (int i = 0; i < 4; ++i) v.push_back(obj(795 + i * 30, 165, Kind::Solid, 30, 14));
@@ -126,7 +127,30 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 20000; ++i) v.push_back(obj(15 + i * 30, 15 + 30 * ((i / 7) % 4)));
         auto r = decorate(v, themes()[0], {});
         assert(r.pieces.size() <= 15000);
+        for (auto const& t : themes()) assert(decorate(v, t, {}).pieces.size() <= 15000);
     }
+    // only themes that restyle spikes draw over them, centred on the real one
+    {
+        auto s = obj(15, 10, Kind::Hazard, 6, 12);
+        s.spike = 1; s.drawX = 15; s.drawY = 15;
+        Options o; o.glow = false; o.scenery = false; o.density = 0;
+        auto ringed = decorate({ s }, themeByKey("cosmos"), o);
+        assert(ringed.pieces.size() == 4);
+        for (auto const& p : ringed.pieces) assert(p.id == 1889 && p.x == 15 && p.y <= 15 && p.zLayer == 7 && p.scaleX <= 1);
+        assert(ringed.pieces[0].y == 15 && ringed.pieces[0].scaleX == 1);
+        assert(decorate({ s }, themeByKey("nature"), o).pieces.empty());
+        s.spike = 0;
+        assert(decorate({ s }, themeByKey("cosmos"), o).pieces.empty());
+        // upside down: the inner triangles move the other way; turned: sideways
+        s.spike = 1; s.flipY = true;
+        assert(decorate({ s }, themeByKey("cosmos"), o).pieces[1].y > 15);
+        s.flipY = false; s.rotation = 90;
+        auto turned = decorate({ s }, themeByKey("cosmos"), o).pieces[1];
+        assert(turned.x < 15 && std::abs(turned.y - 15) < 1e-9);
+    }
+    assert(interpretPrompt("underwater shipwreck", "auto").theme.key == "ocean");
+    assert(interpretPrompt("medieval castle", "auto").theme.key == "castle");
+    assert(interpretPrompt("like kocmoc unleashed", "auto").theme.key == "cosmos");
     // beats: 120 bpm at normal speed is one beat every 155.79 units
     {
         auto b = beatPositions({}, 0, 120, 0, 0, 1000, 1);
