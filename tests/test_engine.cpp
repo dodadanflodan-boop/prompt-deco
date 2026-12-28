@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
             assert(std::isfinite(p.x) && std::isfinite(p.y) && p.scaleX > 0 && p.scaleY > 0);
             assert(p.id == b.pieces[i].id && p.x == b.pieces[i].x);
             // props never cover a spike or orb
-            if (p.zLayer == 3) assert(!(std::abs(p.x - 360) < 25 && p.y < 30));
+            if (p.zLayer == 3 && p.role != Glow) assert(!(std::abs(p.x - 360) < 25 && p.y < 30));
         }
     }
     // empty and non-target input
@@ -156,6 +156,42 @@ int main(int argc, char** argv) {
              std::pair{ "nature", Structure::Forest }, std::pair{ "ice", Structure::Crystals },
              std::pair{ "city", Structure::Skyline } })
         assert(themeByKey(name).structures.front() == structure);
+    // the extreme demon style
+    {
+        assert(interpretPrompt("super cool extreme demon", "auto").theme.key == "demon");
+        assert(interpretPrompt("extreme demon underwater", "auto").theme.key == "ocean");
+        auto const demon = themeByKey("demon");
+        assert(demon.palettes.size() == 5);
+        assert(interpretPrompt("red demon", "auto").theme.palettes.empty());
+        // every hazard kind gets its own design, centred on the real object
+        for (int kind = 1; kind <= 6; ++kind) {
+            auto s = obj(15, 10, Kind::Hazard, 6, 12);
+            s.spike = kind; s.drawX = 15; s.drawY = 15;
+            Options o; o.glow = true; o.scenery = false; o.density = 0;
+            auto r = decorate({ s }, demon, o);
+            assert(r.pieces.size() >= 5);
+            for (auto const& p : r.pieces)
+                assert(std::isfinite(p.x) && std::isfinite(p.y) && std::abs(p.x - 15) < 25 && std::abs(p.y - 15) < 25);
+            // saws are only decorated from behind, so the blade stays visible
+            if (kind == 6) for (auto const& p : r.pieces) assert(p.zLayer == 3);
+        }
+        // long levels change colour, and keep scenery to the very end
+        std::vector<LayoutObject> longLevel;
+        for (int i = 0; i < 1200; ++i) longLevel.push_back(obj(15 + i * 30, 15));
+        Options o; o.maxPieces = 30000;
+        auto r = decorate(longLevel, demon, o);
+        assert(!r.truncated);
+        assert(r.sections.size() >= 10 && r.sections[0].palette == 1 && r.sections[0].x > 2000);
+        for (auto const& sec : r.sections) assert(sec.palette < 5);
+        double lastScenery = 0;
+        for (auto const& p : r.pieces) if (p.zLayer == -3) lastScenery = std::max(lastScenery, p.x);
+        assert(lastScenery > 1200 * 30 - 600);
+        o.maxPieces = 12000;
+        auto tight = decorate(longLevel, demon, o);
+        assert(tight.pieces.size() <= 12000);
+        std::printf("long demon level: %zu objects; with a 12000 limit: %zu%s\n", r.pieces.size(),
+                    tight.pieces.size(), tight.truncated ? " (truncated)" : "");
+    }
     // beats: 120 bpm at normal speed is one beat every 155.79 units
     {
         auto b = beatPositions({}, 0, 120, 0, 0, 1000, 1);

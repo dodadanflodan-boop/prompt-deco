@@ -91,15 +91,22 @@ std::optional<deco::Kind> kindOf(GameObject* object) {
     }
 }
 
-// The ordinary spikes that may be drawn over. Spikes in a group are left alone, because
-// triggers can move or fade them and the drawing would stay behind.
+// The hazards that may be decorated, as the engine numbers them. Hazards in a group are
+// left alone, because triggers can move or fade them and the drawing would stay behind.
 int plainSpike(GameObject* object) {
     if (object->m_groupCount > 0 || object->getRotationX() != object->getRotationY()) return 0;
     switch (object->m_objectID) {
-        case 8: return 1;
-        case 39: return 2;
-        case 103: return 3;
+        case 8: case 177: case 216: return 1;
+        case 39: case 178: case 217: return 2;
+        case 103: case 179: case 218: return 3;
         case 392: return 4;
+        case 61: case 243: case 244: case 365: case 421: case 422: case 446: case 447:
+        case 1715: case 1716: case 1719: case 1720: case 1721: case 1725: case 1726:
+        case 1728: case 1729: case 1730: return 5;
+        case 88: case 89: case 98: case 183: case 184: case 186: case 187: case 188:
+        case 397: case 398: case 399: case 678: case 679: case 680: case 740: case 741: case 742:
+        case 1619: case 1620: case 1701: case 1702: case 1703: case 1705: case 1706: case 1707:
+        case 1708: case 1709: case 1710: return 6;
         default: return 0;
     }
 }
@@ -221,16 +228,23 @@ void restoreColors(LevelEditorLayer* editor) {
     Mod::get()->setSavedValue<std::string>(backupKey(editor), "");
 }
 
+bool isBlending(int role) { return role == deco::Glow || role == deco::Fog; }
+
+float opacityOf(deco::Theme const& theme, int role) {
+    switch (role) {
+        case deco::Far: return theme.farOpacity;
+        case deco::FarLight: return 0.6f;
+        case deco::Glow: return theme.glowOpacity;
+        case deco::Fog: return theme.fog;
+        default: return 1.f;
+    }
+}
+
 void applyColors(LevelEditorLayer* editor, Request const& request, int base) {
     auto const& theme = request.theme;
     Backup backup = loadBackup(editor);
     for (int role = 0; role < deco::RoleCount; ++role) {
-        bool const blending = role == deco::Glow || role == deco::Fog;
-        float const opacity = role == deco::Far ? theme.farOpacity
-                              : role == deco::FarLight ? 0.6f
-                              : role == deco::Glow ? theme.glowOpacity
-                              : role == deco::Fog ? theme.fog : 1.f;
-        setChannel(editor, backup, base + role, theme.role[role], blending, opacity);
+        setChannel(editor, backup, base + role, theme.role[role], isBlending(role), opacityOf(theme, role));
     }
     if (request.levelColors) {
         setChannel(editor, backup, kBackgroundChannel, theme.background, false, 1.f);
@@ -263,6 +277,15 @@ std::string pulseString(double x, double y, deco::Color c, int channel, int mark
     return fmt::format(
         "1,1006,2,{:.3f},3,{:.3f},36,1,7,{},8,{},9,{},45,0,46,0.05,47,0.3,48,0,51,{},52,0,57,{},20,{};",
         x, y, c.r, c.g, c.b, channel, marker, layer
+    );
+}
+
+// A color trigger that fades one channel to a new color when the player reaches it.
+std::string colorString(double x, double y, deco::Color c, int channel, bool blending, float opacity,
+                        int marker, int layer) {
+    return fmt::format(
+        "1,899,2,{:.3f},3,{:.3f},36,1,7,{},8,{},9,{},10,0.6,17,{},23,{},35,{:.3f},57,{},20,{};",
+        x, y, c.r, c.g, c.b, blending ? 1 : 0, channel, opacity, marker, layer
     );
 }
 
@@ -333,6 +356,12 @@ Outcome apply(EditorUI* ui, Request const& request) {
         item.drawY = object->getPositionY() - offset.y;
         item.drawScaleX = std::abs(object->getScaleX());
         item.drawScaleY = std::abs(object->getScaleY());
+        // Thorns and saws come in many sizes; pass the real one along.
+        if (item.spike == 5) item.drawScaleY *= object->getContentSize().height / 30.f;
+        if (item.spike == 6) {
+            item.drawScaleX *= object->getContentSize().width / 30.f;
+            item.drawScaleY = item.drawScaleX;
+        }
         if (item.target) bounds.add(item.x, item.y);
         layout.push_back(item);
     }
@@ -350,8 +379,11 @@ Outcome apply(EditorUI* ui, Request const& request) {
         if (onlySelected) {
             double const x = object->getPositionX() - offset.x;
             double const y = object->getPositionY() - offset.y;
-            if (x < bounds.minX - 45 || x > bounds.maxX + 45) continue;
-            if (y < bounds.minY - 150 || y > std::max(bounds.maxY, 150.0) + 320) continue;
+            // Our triggers sit high above the level and a little before what they colour.
+            bool const trigger = object->m_objectID == 899 || object->m_objectID == 1006;
+            double const margin = trigger ? 200 : 45;
+            if (x < bounds.minX - margin || x > bounds.maxX + margin) continue;
+            if (!trigger && (y < bounds.minY - 150 || y > std::max(bounds.maxY, 150.0) + 320)) continue;
         }
         old.push_back(object);
     }
@@ -364,8 +396,28 @@ Outcome apply(EditorUI* ui, Request const& request) {
     data.reserve(result.pieces.size() * 130);
     for (auto const& piece : result.pieces) data += objectString(piece, CCPointZero, base, marker, layer);
 
-    // Beats are placed by distance, which only works when the level scrolls by itself.
     bool const platformer = editor->m_levelSettings && editor->m_levelSettings->m_platformerMode;
+
+    // Color changes along the level. They rely on the level scrolling one way.
+    auto const& palettes = request.theme.palettes;
+    if (!platformer) {
+        for (auto const& section : result.sections) {
+            if (section.palette >= palettes.size()) continue;
+            auto const& p = palettes[section.palette];
+            int row = 0;
+            auto place = [&](deco::Color c, int channel, bool blending, float opacity) {
+                data += colorString(section.x, 525 + 30 * row++, c, channel, blending, opacity, marker, layer);
+            };
+            for (int role = 0; role < deco::RoleCount; ++role)
+                place(p.role[role], base + role, isBlending(role), opacityOf(request.theme, role));
+            if (request.levelColors) {
+                place(p.background, kBackgroundChannel, false, 1.f);
+                place(p.ground, kGroundChannel, false, 1.f);
+            }
+        }
+    }
+
+    // Beats are placed by distance, which only works when the level scrolls by itself.
     if (request.beatPulse && !platformer) {
         auto settings = editor->m_levelSettings;
         int const startSpeed = settings ? static_cast<int>(settings->m_startSpeed) : 0;
@@ -373,8 +425,14 @@ Outcome apply(EditorUI* ui, Request const& request) {
         auto const beats = deco::beatPositions(
             speedChanges(objects, offset), startSpeed, request.bpm, songOffset, bounds.minX, bounds.maxX, 2
         );
-        for (double x : beats)
-            data += pulseString(x, 465, request.theme.role[deco::Accent], base + deco::Glow, marker, layer);
+        for (double x : beats) {
+            // Pulse in the colour of the part of the level the beat is in.
+            deco::Color color = request.theme.role[deco::Accent];
+            for (auto const& section : result.sections)
+                if (section.x <= x && section.palette < palettes.size())
+                    color = palettes[section.palette].role[deco::Accent];
+            data += pulseString(x, 465, color, base + deco::Glow, marker, layer);
+        }
     }
 
     auto created = editor->createObjectsFromString(data, true, true);
@@ -384,7 +442,7 @@ Outcome apply(EditorUI* ui, Request const& request) {
     auto kept = CCArray::create();
     std::vector<GameObject*> rejected;
     for (auto object : CCArrayExt<GameObject*>(created)) {
-        if (object->m_objectID == 1006) {
+        if (object->m_objectID == 1006 || object->m_objectID == 899) {
             kept->addObject(object);
         } else if (object->m_objectType == GameObjectType::Decoration) {
             object->m_isNoTouch = true;

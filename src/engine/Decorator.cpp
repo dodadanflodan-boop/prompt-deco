@@ -285,10 +285,25 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         }
     }
 
-    Canvas canvas { add, full, blocked, [&](double x, double y, int salt) {
+    bool const demon = theme.blocks == Blocks::Demon;
+    // The demon drawings carry their own lights, which the Glow switch turns off.
+    auto draw = [&](Piece p) {
+        if (demon && !options.glow && p.role == Glow) return;
+        add(p);
+    };
+    Canvas canvas { draw, full, blocked, [&](double x, double y, int salt) {
         return noise(options.seed, x, y, salt);
     } };
-    if (options.blockDesign && theme.blocks != Blocks::Panels) {
+    if (demon && options.blockDesign) {
+        std::set<std::tuple<long long, long long, long long, long long>> seen;
+        for (auto const& o : layout) {
+            if (!o.target || o.kind != Kind::Solid || !(o.w > 0 && o.w <= 3000) || !(o.h > 0 && o.h <= 3000)) continue;
+            if (!std::isfinite(o.x) || !std::isfinite(o.y) || std::abs(o.x) > 3e6 || std::abs(o.y) > 3e5) continue;
+            if (!seen.insert({ std::llround(o.x), std::llround(o.y), std::llround(o.w), std::llround(o.h) }).second) continue;
+            drawDemonBlock(canvas, o, occupied, minX);
+        }
+    }
+    if (options.blockDesign && theme.blocks != Blocks::Panels && !demon) {
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Solid) continue;
             if (std::abs(o.w - 30) > 1.5 || std::abs(o.h - 30) > 1.5) continue;
@@ -299,12 +314,13 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     if (theme.spikeRings > 0) {
         std::set<std::tuple<long long, long long, int>> drawn;
         for (auto const& o : layout) {
-            if (!o.target || o.spike < 1 || o.spike > 4) continue;
+            if (!o.target || o.spike < 1 || o.spike > (demon ? 6 : 4)) continue;
             if (!std::isfinite(o.drawX) || !std::isfinite(o.drawY) || !std::isfinite(o.rotation)) continue;
             if (!(o.drawScaleX > 0 && o.drawScaleX < 100 && o.drawScaleY > 0 && o.drawScaleY < 100)) continue;
             if (std::abs(o.drawX) > 3e6 || std::abs(o.drawY) > 3e5) continue;
             if (!drawn.insert({ std::llround(o.drawX * 4), std::llround(o.drawY * 4), o.spike }).second) continue;
-            drawSpike(canvas, o, theme.spikeRings);
+            if (demon) drawDemonSpike(canvas, o);
+            else drawSpike(canvas, o, theme.spikeRings);
         }
     }
 
@@ -442,6 +458,21 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     if (!options.scenery) return result;
 
     Area const area { minX, maxX, base, top, density };
+    if (demon) {
+        drawDemonWorld(canvas, area, options.spread);
+        // Rather than leave the end of a long level bare, start over with wider gaps.
+        if (result.truncated && options.spread < 4) {
+            Options wider = options;
+            wider.spread = options.spread * 2;
+            return decorate(layout, theme, wider);
+        }
+        if (theme.palettes.size() > 1) {
+            std::size_t n = 1;
+            for (double x = minX + kSectionLength; x < maxX && n < 400; x += kSectionLength, ++n)
+                result.sections.push_back({ x - 120, n % theme.palettes.size() });
+        }
+        return result;
+    }
     if (theme.fog > 0) drawFog(canvas, area);
     if (theme.lineArt) {
         drawLineArt(canvas, area);

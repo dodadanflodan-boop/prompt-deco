@@ -30,4 +30,14 @@ void drawSkyline(Canvas const& c, Area const& a);
 // Smaller things floating, hanging and glowing between the big shapes.
 void drawAmbient(Canvas const& c, Area const& a, bool hanging);
 
+
+// ---- the extreme demon style (Demon.cpp) ----
+inline constexpr double kSectionLength = 3000; // level units between colour changes
+// solid(cx, cy) says whether a half-block cell is filled by a block or slope.
+void drawDemonBlock(Canvas const& c, LayoutObject const& block, std::function<bool(int, int)> const& solid,
+                    double levelStart);
+void drawDemonSpike(Canvas const& c, LayoutObject const& spike);
+// spread > 1 leaves wider gaps, for very long levels.
+void drawDemonWorld(Canvas const& c, Area const& a, double spread);
+
 } // namespace deco

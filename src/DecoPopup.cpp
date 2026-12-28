@@ -214,6 +214,7 @@ void DecoPopup::askAi(std::string const& prompt, std::string const& key, deco::P
             std::copy(std::begin(style.theme.role), std::end(style.theme.role), std::begin(chosen.role));
             chosen.background = style.theme.background;
             chosen.ground = style.theme.ground;
+            if (style.theme.palettes.empty()) chosen.palettes.clear();
             style.theme = chosen;
         }
         m_aiCache = style;

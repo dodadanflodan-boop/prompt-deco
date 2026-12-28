@@ -1,3 +1,8 @@
+# v1.4.0
+- New Extreme Demon style: blocks that react to their neighbours, custom spikes, saws and thorns,
+  gothic architecture, set pieces, and colors that change along the level.
+- An empty or general prompt still gives Neon; type "extreme demon" or pick the style.
+
 # v1.3.0
 - Much more variety: more block designs, more background shapes and small floating details.
 - New scenery: forest, ice crystals, city skyline, sea life with a shipwreck, castle gates and torches.

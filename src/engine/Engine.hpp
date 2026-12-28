@@ -17,7 +17,7 @@ struct LayoutObject {
     Kind kind = Kind::Solid;
     bool target = true;       // false: only used to avoid drawing over/against it
     // Set only for plain, unmoving spikes, which some themes redraw as outlines:
-    // 1 full, 2 half height, 3 medium, 4 tiny. The drawing position and scale go with it.
+    // 1 full, 2 half height, 3 medium, 4 tiny, 5 ground thorns, 6 saw blade (drawScale = width / 30). The drawing position and scale go with it.
     int spike = 0;
     double drawX = 0, drawY = 0, drawScaleX = 1, drawScaleY = 1;
 };
@@ -29,7 +29,7 @@ enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, Fog, Extra, Role
 enum class Structure { BlackHole, Planet, Machine, Frames, Castle, Reef, Forest, Crystals, Skyline };
 
 // How single blocks are drawn: with the theme's panel objects, or built from parts.
-enum class Blocks { Panels, Tiles, Wood, Bricks };
+enum class Blocks { Panels, Tiles, Wood, Bricks, Demon };
 
 struct Piece {
     int id = 0;
@@ -42,6 +42,12 @@ struct Piece {
 
 struct Color {
     std::uint8_t r = 0, g = 0, b = 0;
+};
+
+// One set of colours for a stretch of the level.
+struct Palette {
+    Color role[RoleCount];
+    Color background, ground;
 };
 
 struct Theme {
@@ -62,6 +68,7 @@ struct Theme {
     int spikeRings = 0;   // outlines drawn over plain spikes: 0 keeps the game's spikes
     float fog = 0;        // opacity of the soft clouds, 0 for none
     bool lineArt = false; // zigzags, shapes, chevrons and bars in the background
+    std::vector<Palette> palettes; // if set, the colours change from one to the next along the level
 };
 
 struct Options {
@@ -71,10 +78,18 @@ struct Options {
     bool blockDesign = true;
     std::uint32_t seed = 1;
     std::size_t maxPieces = 15000;
+    double spread = 1; // used internally to thin out very long levels
+};
+
+// Where the colours change, and to which of the theme's palettes.
+struct Section {
+    double x = 0;
+    std::size_t palette = 0;
 };
 
 struct Result {
     std::vector<Piece> pieces;
+    std::vector<Section> sections;
     bool truncated = false;
 };
 

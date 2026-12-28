@@ -118,6 +118,8 @@ std::vector<Theme> const& themes() {
              0x1F8FA0, 0x2E2015, {}, {}, {}, {}, { 1764 }),
         make("castle", "Castle / Medieval", 0x3A3748, 0x5C586E, 0xC9C5DC, 0x6E66A0, 0xC23A35, 0x4A465C,
              0x14101F, 0x0A0810, {}, {}, {}, {}, { 1764 }, true),
+        make("demon", "Extreme Demon", 0x070304, 0x2A0D12, 0xFF3B4E, 0xC4001F, 0xE11D35, 0x300A10,
+             0x16040A, 0x0C0205, {}, {}, {}, {}, {}),
     };
     // Which constructions each theme builds, and how bright its far details are.
     static bool const ready = [] {
@@ -167,6 +169,30 @@ std::vector<Theme> const& themes() {
             else if (t.key == "space") { t.structures = { S::Planet, S::BlackHole, S::Frames }; t.stars = 1; }
             else if (t.key == "industrial" || t.key == "hell" || t.key == "gothic") t.structures = { S::Machine, S::Frames };
             else if (t.key == "neon" || t.key == "tech" || t.key == "city" || t.key == "ice") t.structures = { S::Frames, S::Machine };
+            if (t.key == "demon") {
+                // fill, panel, line, glow, accent, far, far light, fog, extra, background, ground
+                static unsigned const sets[5][11] = {
+                    { 0x070304, 0x2A0D12, 0xFF3B4E, 0xC4001F, 0xE11D35, 0x300A10, 0x8C2230, 0x8A1020, 0xFFB0A0, 0x16040A, 0x0C0205 },
+                    { 0x05030A, 0x1A1030, 0xC9A2FF, 0x6A1FE0, 0x8E46F0, 0x1E0E38, 0x57299A, 0x40208A, 0x7DF9FF, 0x0C0618, 0x06030E },
+                    { 0x090402, 0x2E1405, 0xFFB347, 0xE84E00, 0xFF7A18, 0x331204, 0x9A3C0A, 0x8A3400, 0xFFE08A, 0x180803, 0x0E0502 },
+                    { 0x02060A, 0x0A1E2C, 0xA8F0FF, 0x0086B8, 0x29C7E8, 0x092232, 0x1F668A, 0x105070, 0xFFFFFF, 0x041018, 0x02090F },
+                    { 0x050505, 0x1C1C1F, 0xEDEDED, 0x76767E, 0xB9B9C0, 0x1C1C20, 0x505059, 0x55555E, 0xFF2E3E, 0x0E0E10, 0x070708 },
+                };
+                t.palettes.clear();
+                for (auto const& set : sets) {
+                    Palette p;
+                    for (int i = 0; i < RoleCount; ++i) p.role[i] = hex(set[i]);
+                    p.background = hex(set[9]);
+                    p.ground = hex(set[10]);
+                    t.palettes.push_back(p);
+                }
+                std::copy(std::begin(t.palettes[0].role), std::end(t.palettes[0].role), std::begin(t.role));
+                t.blocks = Blocks::Demon;
+                t.spikeRings = 3;
+                t.fog = 0.13f;
+                t.farOpacity = 1.f;
+                t.glowOpacity = 0.5f;
+            }
             // Set after the floating shapes above, which these replace.
             if (t.key == "ice") t.structures = { Structure::Crystals };
             if (t.key == "city") t.structures = { Structure::Skyline };
@@ -194,6 +220,7 @@ bool parseHexColor(std::string const& text, Color& out) {
 }
 
 Theme recolor(Theme t, Color primary, Color const* secondary) {
+    t.palettes.clear(); // the player asked for particular colours
     Color const white { 255, 255, 255 };
     Color const black { 0, 0, 0 };
     Color const second = secondary ? *secondary : mix(primary, white, 0.45);
@@ -223,7 +250,7 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         { "garden", "nature" },
         { "industrial", "industrial" }, { "factory", "industrial" }, { "gear", "industrial" },
         { "gears", "industrial" }, { "steampunk", "industrial" }, { "metal", "industrial" },
-        { "hell", "hell" }, { "lava", "hell" }, { "fire", "hell" }, { "demon", "hell" },
+        { "hell", "hell" }, { "lava", "hell" }, { "fire", "hell" }, 
         { "volcano", "hell" }, { "inferno", "hell" },
         { "ice", "ice" }, { "icy", "ice" }, { "snow", "ice" }, { "winter", "ice" },
         { "frozen", "ice" }, { "crystal", "ice" }, { "christmas", "ice" },
@@ -261,6 +288,9 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
                 if (w == k.word) { key = k.theme; break; }
             if (!key.empty()) break;
         }
+        // "extreme demon underwater" is still underwater; the demon words decide only on their own.
+        for (auto const& w : list)
+            if (key.empty() && (w == "demon" || w == "extreme")) key = "demon";
         if (key.empty()) key = "neon";
     }
     result.theme = themeByKey(key);
