@@ -80,6 +80,17 @@ Color mix(Color a, Color b, double f) {
 
 } // namespace
 
+// Fills the extra art shades from the basic colours, for themes that do not list their own.
+static void deriveShades(Color* role) {
+    role[Deep1] = role[Far];
+    role[Deep2] = mix(role[Far], role[Fill], 0.4);
+    role[Deep3] = mix(role[Far], role[Fill], 0.7);
+    role[Rock] = role[Panel];
+    role[RockLight] = mix(role[Panel], role[Line], 0.25);
+    role[Leaf] = role[Accent];
+    role[LeafLight] = mix(role[Accent], role[Line], 0.4);
+}
+
 std::vector<Theme> const& themes() {
     static std::vector<Theme> list = {
         make("neon", "Neon", 0x0A0A18, 0x2A2A70, 0x00F0FF, 0x0090FF, 0xFF2BD6, 0x7052FF,
@@ -87,7 +98,7 @@ std::vector<Theme> const& themes() {
         make("tech", "Cyber / Tech", 0x08120F, 0x12302A, 0x2BFFB0, 0x00C46A, 0xC8FF3D, 0x2F9C7A,
              0x06201A, 0x04140F, { 280, 233, 281 }, { 450, 451, 452 }, { 41, 110 },
              { 395, 396, 997 }, { 1765, 1764 }),
-        make("nature", "Nature / Forest", 0x2A1B0E, 0x4A3018, 0x8CE04A, 0x4FB83A, 0xFFE36B, 0x2F6E45,
+        make("nature", "Nature (simple)", 0x2A1B0E, 0x4A3018, 0x8CE04A, 0x4FB83A, 0xFFE36B, 0x2F6E45,
              0x4FA8D8, 0x1E5A32, { 233, 282 }, { 406, 414, 906, 907, 909, 939 }, { 106, 41 },
              { 48, 129, 130 }, { 1764 }, true),
         make("industrial", "Industrial / Gears", 0x1A1512, 0x54423A, 0xFFA733, 0xD96A00, 0xC9C9C9,
@@ -120,6 +131,10 @@ std::vector<Theme> const& themes() {
              0x14101F, 0x0A0810, {}, {}, {}, {}, { 1764 }, true),
         make("demon", "Extreme Demon", 0x070304, 0x2A0D12, 0xFF3B4E, 0xC4001F, 0xE11D35, 0x300A10,
              0x16040A, 0x0C0205, {}, {}, {}, {}, {}),
+        make("wild", "Art Nature", 0x2A0E2E, 0x431743, 0xFFE9F2, 0xFF4FC8, 0xFF3FB4, 0xE8694A,
+             0xFF8A3D, 0x1C0820, {}, {}, {}, {}, {}),
+        make("radiant", "Glowing Art", 0x030303, 0x2A2A2E, 0xFFFFFF, 0xBFC4D6, 0xC9C9D2, 0x1A1A1F,
+             0x010102, 0x000000, {}, {}, {}, {}, {}),
     };
     // Which constructions each theme builds, and how bright its far details are.
     static bool const ready = [] {
@@ -128,6 +143,7 @@ std::vector<Theme> const& themes() {
             t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
             t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
             t.role[Extra] = mix(t.role[Accent], t.role[Line], 0.5);
+            deriveShades(t.role);
             if (t.key == "cosmos") {
                 t.role[Panel] = hex(0x5A5A64);
                 t.blocks = Blocks::Tiles;
@@ -181,7 +197,8 @@ std::vector<Theme> const& themes() {
                 t.palettes.clear();
                 for (auto const& set : sets) {
                     Palette p;
-                    for (int i = 0; i < RoleCount; ++i) p.role[i] = hex(set[i]);
+                    for (int i = 0; i < Deep1; ++i) p.role[i] = hex(set[i]);
+                    deriveShades(p.role);
                     p.background = hex(set[9]);
                     p.ground = hex(set[10]);
                     t.palettes.push_back(p);
@@ -192,6 +209,52 @@ std::vector<Theme> const& themes() {
                 t.fog = 0.13f;
                 t.farOpacity = 1.f;
                 t.glowOpacity = 0.5f;
+            }
+            if (t.key == "wild") {
+                // fill, panel, line, glow, accent, far, far light, fog, extra,
+                // deep 1-3, rock, rock light, leaf, leaf light, sky, ground
+                static unsigned const moods[4][RoleCount + 2] = {
+                    // sunset grove
+                    { 0x2A0E2E, 0x431743, 0xFFE9F2, 0xFF4FC8, 0xFF3FB4, 0xE8694A, 0xFFB36B, 0xFFB070, 0x6FF2FF,
+                      0xD9503F, 0x8E2A55, 0x521A45, 0x5E2350, 0x9C3F5E, 0xB8384E, 0xFF9A4A, 0xFF8A3D, 0x1C0820 },
+                    // golden jungle
+                    { 0x2C2006, 0x4A360A, 0xFFFCE0, 0xFFE35A, 0xF06BC0, 0xDDA915, 0xFFE36A, 0xFFE680, 0x8CF4FF,
+                      0xC08A10, 0x87590A, 0x533705, 0x674B0C, 0xA07C18, 0x86A818, 0xD8F03C, 0xF2C21A, 0x1E1604 },
+                    // misty forest
+                    { 0x1C2F28, 0x2C4638, 0xF6FFE8, 0xC8FF6A, 0xE96BD8, 0xA9D0AC, 0xE4F8C8, 0xEAFFE0, 0x5CE8FF,
+                      0x8DB79A, 0x55806C, 0x2F5448, 0x40603F, 0x709052, 0x3F9A3A, 0x9BE04A, 0xC8E6B4, 0x14241E },
+                    // amber cavern
+                    { 0x140905, 0x2A140C, 0xFFF0D0, 0xFF9A2A, 0xFF6A1F, 0x6E3A22, 0xA8602E, 0xC8643A, 0x49D8FF,
+                      0x472416, 0x33190F, 0x24100B, 0x4A261A, 0x80482A, 0xA8641F, 0xFFC04A, 0x5A2E1E, 0x0C0503 },
+                };
+                t.palettes.clear();
+                for (auto const& mood : moods) {
+                    Palette p;
+                    for (int i = 0; i < RoleCount; ++i) p.role[i] = hex(mood[i]);
+                    p.background = hex(mood[RoleCount]);
+                    p.ground = hex(mood[RoleCount + 1]);
+                    t.palettes.push_back(p);
+                }
+                std::copy(std::begin(t.palettes[0].role), std::end(t.palettes[0].role), std::begin(t.role));
+                t.background = t.palettes[0].background;
+                t.ground = t.palettes[0].ground;
+                t.blocks = Blocks::Wild;
+                t.spikeRings = 3;
+                t.fog = 0.15f;
+                t.farOpacity = 1.f;
+                t.glowOpacity = 0.45f;
+            }
+            if (t.key == "radiant") {
+                static unsigned const white[RoleCount] = {
+                    0x030303, 0x2A2A2E, 0xFFFFFF, 0xBFC4D6, 0xC9C9D2, 0x1A1A1F, 0x5A5A66, 0x9AA0B8,
+                    0xE8EEFF, 0x0E0E12, 0x17171C, 0x222228, 0x33333A, 0x77777F, 0x9A9AA4, 0xD0D0D8,
+                };
+                for (int i = 0; i < RoleCount; ++i) t.role[i] = hex(white[i]);
+                t.blocks = Blocks::Radiant;
+                t.spikeRings = 3;
+                t.fog = 0.13f;
+                t.farOpacity = 1.f;
+                t.glowOpacity = 0.55f;
             }
             // Set after the floating shapes above, which these replace.
             if (t.key == "ice") t.structures = { Structure::Crystals };
@@ -233,6 +296,7 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
     t.role[FarLight] = mix(t.role[Far], t.role[Line], 0.45);
     t.role[Fog] = mix(t.role[Far], t.role[Line], 0.3);
     t.role[Extra] = mix(second, white, 0.4);
+    deriveShades(t.role);
     t.background = mix(black, primary, 0.22);
     t.ground = mix(black, primary, 0.13);
     return t;
@@ -246,8 +310,8 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         { "neon", "neon" }, { "glowy", "neon" }, { "tron", "neon" }, { "electric", "neon" },
         { "tech", "tech" }, { "cyber", "tech" }, { "cyberpunk", "tech" }, { "matrix", "tech" },
         { "digital", "tech" }, { "computer", "tech" },
-        { "nature", "nature" }, { "forest", "nature" }, { "jungle", "nature" }, { "grass", "nature" },
-        { "garden", "nature" },
+        { "nature", "wild" }, { "forest", "wild" }, { "jungle", "wild" }, { "grass", "wild" },
+        { "garden", "wild" },
         { "industrial", "industrial" }, { "factory", "industrial" }, { "gear", "industrial" },
         { "gears", "industrial" }, { "steampunk", "industrial" }, { "metal", "industrial" },
         { "hell", "hell" }, { "lava", "hell" }, { "fire", "hell" }, 
@@ -258,12 +322,15 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         { "cosmic", "space" },
         { "candy", "candy" }, { "pastel", "candy" }, { "cute", "candy" }, { "sweet", "candy" },
         { "gothic", "gothic" }, { "goth", "gothic" }, { "horror", "gothic" }, { "creepy", "gothic" },
-        { "cave", "gothic" },
+        { "cave", "wild" },
         { "castle", "castle" }, { "medieval", "castle" }, { "knight", "castle" }, { "kingdom", "castle" },
         { "fortress", "castle" },
         { "underwater", "ocean" }, { "ocean", "ocean" }, { "sea", "ocean" }, { "water", "ocean" },
         { "coral", "ocean" }, { "reef", "ocean" }, { "shipwreck", "ocean" }, { "bubble", "ocean" },
         { "aquatic", "ocean" }, { "unleashed", "cosmos" },
+        { "grove", "wild" }, { "enchanted", "wild" }, { "magical", "wild" },
+        { "radiant", "radiant" }, { "monument", "radiant" }, { "celestial", "radiant" }, { "divine", "radiant" },
+        { "glowing", "radiant" },
         { "city", "city" }, { "synthwave", "city" }, { "retrowave", "city" }, { "vaporwave", "city" },
         { "sunset", "city" },
         { "minimal", "minimal" }, { "clean", "minimal" }, { "simple", "minimal" },

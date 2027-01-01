@@ -1,4 +1,5 @@
 #include "../src/engine/Engine.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -53,8 +54,41 @@ int main(int argc, char** argv) {
             assert(std::isfinite(p.x) && std::isfinite(p.y) && p.scaleX > 0 && p.scaleY > 0);
             assert(p.id == b.pieces[i].id && p.x == b.pieces[i].x);
             // props never cover a spike or orb
-            if (p.zLayer == 3 && p.role != Glow) assert(!(std::abs(p.x - 360) < 25 && p.y < 30));
+            bool halo = t.key == "radiant" && p.id == 1831 && p.role == FarLight; // thin rings drawn behind hazards
+            if (p.zLayer == 3 && p.role != Glow && !halo) assert(!(std::abs(p.x - 360) < 25 && p.y < 30));
         }
+    }
+    // the two art styles: keywords, four moods, every hazard kind, long levels
+    assert(interpretPrompt("enchanted forest", "auto").theme.key == "wild");
+    assert(interpretPrompt("a jungle level", "auto").theme.key == "wild");
+    assert(interpretPrompt("radiant monument", "auto").theme.key == "radiant");
+    assert(interpretPrompt("glowy neon", "auto").theme.key == "neon");
+    for (auto key : { "wild", "radiant" }) {
+        auto const& t = themeByKey(key);
+        bool const sectioned = std::strcmp(key, "wild") == 0;
+        assert(t.key == key && (!sectioned || t.palettes.size() == 4));
+        for (int kind = 1; kind <= 6; ++kind) {
+            auto h = obj(45, 15, Kind::Hazard, 12, 12);
+            h.spike = kind; h.drawX = 45; h.drawY = 15; h.drawScaleX = h.drawScaleY = 1;
+            Options o; o.seed = kind;
+            auto r = decorate({ obj(15, 15), h }, t, o);
+            assert(!r.pieces.empty() && !r.truncated);
+            for (auto const& p : r.pieces)
+                assert(std::isfinite(p.x) && std::isfinite(p.y) && std::abs(p.x) < 2000 && p.scaleX > 0 && p.scaleY > 0 && p.role >= 0 && p.role < RoleCount);
+        }
+        std::vector<LayoutObject> v;
+        for (int i = 0; i < 600; ++i) { v.push_back(obj(15 + i * 30, 15)); v.push_back(obj(15 + i * 30, 135)); }
+        Options o; o.maxPieces = 150000;
+        auto full = decorate(v, t, o);
+        assert(!full.truncated && (!sectioned || full.sections.size() >= 5));
+        printf("long %s level: %zu objects\n", key, full.pieces.size());
+        o.maxPieces = 20000;
+        auto cut = decorate(v, t, o);
+        assert(cut.pieces.size() <= 20000);
+        // a cut-down result still reaches the end of the level
+        double far_x = 0;
+        for (auto const& p : cut.pieces) far_x = std::max<double>(far_x, p.x);
+        assert(far_x > 17000);
     }
     // empty and non-target input
     assert(decorate({}, themes()[0], {}).pieces.empty());

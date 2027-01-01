@@ -316,7 +316,8 @@ Outcome apply(EditorUI* ui, Request const& request) {
     if (!editor) return { false, "The editor is not ready." };
 
     int const marker = markerGroup();
-    int const base = settingInt("first-color-channel");
+    // 999 is the last channel a level can use for itself, so the whole block has to end there.
+    int const base = std::clamp(settingInt("first-color-channel"), 1, 1000 - deco::RoleCount);
     int const layer = settingInt("editor-layer");
 
     std::vector<GameObject*> const selected = selection(ui);

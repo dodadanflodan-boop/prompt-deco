@@ -203,6 +203,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
 
     // ---- outlines and edge glow ----
     for (auto const& r : runs) {
+        if (theme.blocks == Blocks::Wild) break; // the terrain has its own soft edges
         double const length = (r.to - r.from + 1) * kCell;
         double const mid = (r.from * kCell) + length / 2;
         double const inset = theme.thickLines ? 1.5 : 0.75;
@@ -286,24 +287,29 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     }
 
     bool const demon = theme.blocks == Blocks::Demon;
+    bool const wild = theme.blocks == Blocks::Wild;
+    bool const radiant = theme.blocks == Blocks::Radiant;
+    bool const showpiece = demon || wild || radiant; // styles that draw everything themselves
     // The demon drawings carry their own lights, which the Glow switch turns off.
     auto draw = [&](Piece p) {
-        if (demon && !options.glow && p.role == Glow) return;
+        if (showpiece && !options.glow && p.role == Glow) return;
         add(p);
     };
     Canvas canvas { draw, full, blocked, [&](double x, double y, int salt) {
         return noise(options.seed, x, y, salt);
     } };
-    if (demon && options.blockDesign) {
+    if (showpiece && options.blockDesign) {
         std::set<std::tuple<long long, long long, long long, long long>> seen;
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Solid || !(o.w > 0 && o.w <= 3000) || !(o.h > 0 && o.h <= 3000)) continue;
             if (!std::isfinite(o.x) || !std::isfinite(o.y) || std::abs(o.x) > 3e6 || std::abs(o.y) > 3e5) continue;
             if (!seen.insert({ std::llround(o.x), std::llround(o.y), std::llround(o.w), std::llround(o.h) }).second) continue;
-            drawDemonBlock(canvas, o, occupied, minX);
+            if (demon) drawDemonBlock(canvas, o, occupied, minX);
+            else if (wild) drawWildBlock(canvas, o, occupied);
+            else drawRadiantBlock(canvas, o, occupied);
         }
     }
-    if (options.blockDesign && theme.blocks != Blocks::Panels && !demon) {
+    if (options.blockDesign && theme.blocks != Blocks::Panels && !showpiece) {
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Solid) continue;
             if (std::abs(o.w - 30) > 1.5 || std::abs(o.h - 30) > 1.5) continue;
@@ -314,12 +320,14 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     if (theme.spikeRings > 0) {
         std::set<std::tuple<long long, long long, int>> drawn;
         for (auto const& o : layout) {
-            if (!o.target || o.spike < 1 || o.spike > (demon ? 6 : 4)) continue;
+            if (!o.target || o.spike < 1 || o.spike > (showpiece ? 6 : 4)) continue;
             if (!std::isfinite(o.drawX) || !std::isfinite(o.drawY) || !std::isfinite(o.rotation)) continue;
             if (!(o.drawScaleX > 0 && o.drawScaleX < 100 && o.drawScaleY > 0 && o.drawScaleY < 100)) continue;
             if (std::abs(o.drawX) > 3e6 || std::abs(o.drawY) > 3e5) continue;
             if (!drawn.insert({ std::llround(o.drawX * 4), std::llround(o.drawY * 4), o.spike }).second) continue;
             if (demon) drawDemonSpike(canvas, o);
+            else if (wild) drawWildSpike(canvas, o);
+            else if (radiant) drawRadiantSpike(canvas, o);
             else drawSpike(canvas, o, theme.spikeRings);
         }
     }
@@ -341,19 +349,30 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
         double const dx = bx - ax, dy = by - ay;
         double const length = std::hypot(dx, dy);
         double const angle = -std::atan2(dy, dx) * 180.0 / kPi; // GD rotates clockwise
-        add({ theme.thickLines ? 1202 : 468, o.x, o.y, angle, length / 30.0, 1, false, false, Line, 5, 15 });
+        if (wild) drawWildSlope(canvas, o.x + ax, o.y + ay, o.x + bx, o.y + by);
+        else add({ theme.thickLines ? 1202 : 468, o.x, o.y, angle, length / 30.0, 1, false, false, Line, 5, 15 });
     }
 
     // ---- glow under hazards ----
     if (options.glow) {
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Hazard || (theme.spikeRings > 1 && o.spike)) continue;
+            if (wild) continue;
             add({ 503, o.x, o.y, o.flipY ? o.rotation + 180 : o.rotation, 1.2, 1.3, false, false, Glow, 1, 3 });
         }
     }
 
+    // ---- leaves and light around orbs and pads ----
+    if (wild && options.blockDesign) {
+        for (auto const& o : layout) {
+            if (!o.target || o.kind != Kind::Interactive || !(o.w > 0 && o.w <= 45) || !(o.h > 0 && o.h <= 45)) continue;
+            if (!std::isfinite(o.x) || !std::isfinite(o.y)) continue;
+            drawWildOrb(canvas, o);
+        }
+    }
+
     // ---- outer corner lights ----
-    if (options.glow) {
+    if (options.glow && !wild) {
         for (Key k : targetSolid) {
             int const x = keyX(k), y = keyY(k);
             struct Corner { int dx, dy; double rotation; };
@@ -455,21 +474,26 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
             }
         }
     }
+    // Colour changes along the level, for styles with more than one set of colours.
+    std::vector<Section> sections;
+    if (theme.palettes.size() > 1) {
+        std::size_t n = 1;
+        for (double x = minX + kSectionLength; x < maxX && n < 400; x += kSectionLength, ++n)
+            sections.push_back({ x - 120, n % theme.palettes.size() });
+    }
+    result.sections = sections;
     if (!options.scenery) return result;
 
     Area const area { minX, maxX, base, top, density };
-    if (demon) {
-        drawDemonWorld(canvas, area, options.spread);
+    if (showpiece) {
+        if (demon) drawDemonWorld(canvas, area, options.spread);
+        else if (wild) drawWildWorld(canvas, area, options.spread);
+        else drawRadiantWorld(canvas, area, options.spread);
         // Rather than leave the end of a long level bare, start over with wider gaps.
         if (result.truncated && options.spread < 4) {
             Options wider = options;
             wider.spread = options.spread * 2;
             return decorate(layout, theme, wider);
-        }
-        if (theme.palettes.size() > 1) {
-            std::size_t n = 1;
-            for (double x = minX + kSectionLength; x < maxX && n < 400; x += kSectionLength, ++n)
-                result.sections.push_back({ x - 120, n % theme.palettes.size() });
         }
         return result;
     }

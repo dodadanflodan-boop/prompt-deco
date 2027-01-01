@@ -23,13 +23,15 @@ struct LayoutObject {
 };
 
 // Colour roles; each one maps to its own colour channel.
-enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, Fog, Extra, RoleCount };
+enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, Fog, Extra,
+    // Extra shades for the art styles: three background depths, rock and foliage.
+    Deep1, Deep2, Deep3, Rock, RockLight, Leaf, LeafLight, RoleCount };
 
 // Large background constructions, each built from many objects.
 enum class Structure { BlackHole, Planet, Machine, Frames, Castle, Reef, Forest, Crystals, Skyline };
 
 // How single blocks are drawn: with the theme's panel objects, or built from parts.
-enum class Blocks { Panels, Tiles, Wood, Bricks, Demon };
+enum class Blocks { Panels, Tiles, Wood, Bricks, Demon, Wild, Radiant };
 
 struct Piece {
     int id = 0;

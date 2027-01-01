@@ -1,3 +1,10 @@
+# v1.5.0
+- New Art Nature style: rock terrain with moss and grass, layered trees, vines, rock pillars, mist,
+  light shafts and glowing gateways, in four color moods that change along the level.
+- New Glowing Art style: white-on-black carved monuments, crackling edges, emblems and ringed triangles.
+- The old forest style is now called Nature (simple). Words like forest and jungle pick Art Nature.
+- Uses 16 color channels. Max Objects now defaults to 60000.
+
 # v1.4.0
 - New Extreme Demon style: blocks that react to their neighbours, custom spikes, saws and thorns,
   gothic architecture, set pieces, and colors that change along the level.

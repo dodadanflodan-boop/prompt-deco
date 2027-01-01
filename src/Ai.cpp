@@ -70,6 +70,8 @@ Result<deco::PromptResult> parse(web::WebResponse const& response, deco::PromptR
         out.densityDelta = std::clamp(density.unwrap(), 0.0, 1.0) - 0.6; // relative to the default
     if (auto glow = spec["glow"].asBool()) out.glow = glow.unwrap() ? 1 : 0;
 
+    // Styles that change colour along the level keep their own hand-picked sets.
+    if (!out.theme.palettes.empty()) return Ok(std::move(out));
     auto const& colors = spec["colors"];
     auto read = [&](char const* name, deco::Color& target) {
         if (auto value = colors[name].asString()) deco::parseHexColor(value.unwrap(), target);

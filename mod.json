@@ -4,7 +4,7 @@
         "win": "2.2091"
     },
     "id": "homemade.prompt-deco",
-    "version": "v1.4.0",
+    "version": "v1.5.0",
     "name": "Prompt Deco",
     "developer": "homemade",
     "description": "Describe a style and auto-decorate your layout in the editor.",
@@ -27,10 +27,10 @@
         "first-color-channel": {
             "type": "int",
             "name": "First Color Channel",
-            "description": "The mod uses this channel and the next 8. Pick 9 that your level does not use.",
+            "description": "The mod uses this channel and the next 15. Pick 16 that your level does not use.",
             "default": 900,
             "min": 1,
-            "max": 990
+            "max": 984
         },
         "marker-group": {
             "type": "int",
@@ -52,9 +52,9 @@
             "type": "int",
             "name": "Max Objects",
             "description": "Upper limit of decoration objects per run.",
-            "default": 30000,
+            "default": 60000,
             "min": 500,
-            "max": 60000
+            "max": 150000
         },
         "button-x": {
             "type": "int",

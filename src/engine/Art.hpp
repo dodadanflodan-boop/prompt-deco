@@ -40,4 +40,17 @@ void drawDemonSpike(Canvas const& c, LayoutObject const& spike);
 // spread > 1 leaves wider gaps, for very long levels.
 void drawDemonWorld(Canvas const& c, Area const& a, double spread);
 
+
+// ---- the layered nature art style (Nature.cpp) ----
+void drawWildBlock(Canvas const& c, LayoutObject const& block, std::function<bool(int, int)> const& solid);
+void drawWildSlope(Canvas const& c, double ax, double ay, double bx, double by);
+void drawWildSpike(Canvas const& c, LayoutObject const& spike);
+void drawWildOrb(Canvas const& c, LayoutObject const& orb);
+void drawWildWorld(Canvas const& c, Area const& a, double spread);
+
+// ---- the glowing white art style (Radiant.cpp) ----
+void drawRadiantBlock(Canvas const& c, LayoutObject const& block, std::function<bool(int, int)> const& solid);
+void drawRadiantSpike(Canvas const& c, LayoutObject const& spike);
+void drawRadiantWorld(Canvas const& c, Area const& a, double spread);
+
 } // namespace deco
