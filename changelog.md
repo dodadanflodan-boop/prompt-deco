@@ -1,3 +1,9 @@
+# v1.6.0
+- New Ice Art style: towering blue crystals with white edges, curling frost, beads and webs.
+- New Black and White style: great ringed lenses, a hanging machine, blades, cogs and steel.
+- Art Nature: far-off mossy rocks, twisted creepers and lily pools.
+- Words like ice, frozen and crystal now pick Ice Art. Mechanical or mono pick Black and White.
+
 # v1.5.0
 - New Art Nature style: rock terrain with moss and grass, layered trees, vines, rock pillars, mist,
   light shafts and glowing gateways, in four color moods that change along the level.

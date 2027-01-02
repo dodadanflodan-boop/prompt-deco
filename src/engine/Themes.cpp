@@ -135,6 +135,10 @@ std::vector<Theme> const& themes() {
              0xFF8A3D, 0x1C0820, {}, {}, {}, {}, {}),
         make("radiant", "Glowing Art", 0x030303, 0x2A2A2E, 0xFFFFFF, 0xBFC4D6, 0xC9C9D2, 0x1A1A1F,
              0x010102, 0x000000, {}, {}, {}, {}, {}),
+        make("frost", "Ice Art", 0x030B30, 0x0A2E8C, 0xF2FCFF, 0x1E7BFF, 0x3FD0FF, 0x061446,
+             0x010418, 0x020824, {}, {}, {}, {}, {}),
+        make("mono", "Black and White", 0x08080A, 0x2C2E36, 0xFFFFFF, 0xFFFFFF, 0xB4B8C4, 0x6A6E7A,
+             0xD6D9E2, 0xEEF0F5, {}, {}, {}, {}, {}),
     };
     // Which constructions each theme builds, and how bright its far details are.
     static bool const ready = [] {
@@ -256,6 +260,25 @@ std::vector<Theme> const& themes() {
                 t.farOpacity = 1.f;
                 t.glowOpacity = 0.55f;
             }
+            if (t.key == "frost" || t.key == "mono") {
+                // fill, panel, line, glow, accent, far, far light, fog, extra,
+                // deep 1-3, rock, rock light, leaf, leaf light
+                static unsigned const ice[RoleCount] = {
+                    0x030B30, 0x0A2E8C, 0xF2FCFF, 0x1E7BFF, 0x3FD0FF, 0x061446, 0x2A6CE0, 0x1A4BC0,
+                    0xB8F2FF, 0x04103A, 0x061650, 0x020620, 0x0B45C8, 0x2592FF, 0x7A4DFF, 0x9FE4FF,
+                };
+                static unsigned const steel[RoleCount] = {
+                    0x08080A, 0x3A3C46, 0xFFFFFF, 0xFFFFFF, 0xB4B8C4, 0x6A6E7A, 0xA8ACB8, 0xFFFFFF,
+                    0xE6E9F0, 0x8A8E9A, 0x474A55, 0x15161B, 0x121317, 0x3A3C44, 0x5AA0FF, 0xFFA858,
+                };
+                bool const isIce = t.key == "frost";
+                for (int i = 0; i < RoleCount; ++i) t.role[i] = hex(isIce ? ice[i] : steel[i]);
+                t.blocks = isIce ? Blocks::Frost : Blocks::Mono;
+                t.spikeRings = 3;
+                t.fog = isIce ? 0.22f : 0.35f;
+                t.farOpacity = 1.f;
+                t.glowOpacity = isIce ? 0.5f : 0.6f;
+            }
             // Set after the floating shapes above, which these replace.
             if (t.key == "ice") t.structures = { Structure::Crystals };
             if (t.key == "city") t.structures = { Structure::Skyline };
@@ -305,7 +328,8 @@ Theme recolor(Theme t, Color primary, Color const* secondary) {
 PromptResult interpretPrompt(std::string const& prompt, std::string const& forcedKey) {
     struct Keyword { char const* word; char const* theme; };
     static Keyword const keywords[] = {
-        { "kocmoc", "cosmos" }, { "kochmoc", "cosmos" }, { "kockmoch", "cosmos" }, { "cosmos", "cosmos" },
+        { "kocmoc", "cosmos" }, { "mono", "mono" }, { "mechanical", "mono" }, { "machine", "mono" },
+        { "frost", "frost" }, { "iceart", "frost" }, { "kochmoc", "cosmos" }, { "kockmoch", "cosmos" }, { "cosmos", "cosmos" },
         { "mysterious", "cosmos" }, { "blackhole", "cosmos" }, { "monochrome", "cosmos" },
         { "neon", "neon" }, { "glowy", "neon" }, { "tron", "neon" }, { "electric", "neon" },
         { "tech", "tech" }, { "cyber", "tech" }, { "cyberpunk", "tech" }, { "matrix", "tech" },
@@ -316,8 +340,8 @@ PromptResult interpretPrompt(std::string const& prompt, std::string const& force
         { "gears", "industrial" }, { "steampunk", "industrial" }, { "metal", "industrial" },
         { "hell", "hell" }, { "lava", "hell" }, { "fire", "hell" }, 
         { "volcano", "hell" }, { "inferno", "hell" },
-        { "ice", "ice" }, { "icy", "ice" }, { "snow", "ice" }, { "winter", "ice" },
-        { "frozen", "ice" }, { "crystal", "ice" }, { "christmas", "ice" },
+        { "ice", "frost" }, { "icy", "frost" }, { "snow", "ice" }, { "winter", "ice" },
+        { "frozen", "frost" }, { "crystal", "frost" }, { "christmas", "ice" },
         { "space", "space" }, { "galaxy", "space" }, { "night", "space" }, { "stars", "space" },
         { "cosmic", "space" },
         { "candy", "candy" }, { "pastel", "candy" }, { "cute", "candy" }, { "sweet", "candy" },

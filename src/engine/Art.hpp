@@ -53,4 +53,14 @@ void drawRadiantBlock(Canvas const& c, LayoutObject const& block, std::function<
 void drawRadiantSpike(Canvas const& c, LayoutObject const& spike);
 void drawRadiantWorld(Canvas const& c, Area const& a, double spread);
 
+// ---- the blue ice art style (Frost.cpp) ----
+void drawFrostBlock(Canvas const& c, LayoutObject const& block, std::function<bool(int, int)> const& solid);
+void drawFrostSpike(Canvas const& c, LayoutObject const& spike);
+void drawFrostWorld(Canvas const& c, Area const& a, double spread);
+
+// ---- the black and white machine style (Mono.cpp) ----
+void drawMonoBlock(Canvas const& c, LayoutObject const& block, std::function<bool(int, int)> const& solid);
+void drawMonoSpike(Canvas const& c, LayoutObject const& spike);
+void drawMonoWorld(Canvas const& c, Area const& a, double spread);
+
 } // namespace deco

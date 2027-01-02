@@ -63,7 +63,9 @@ int main(int argc, char** argv) {
     assert(interpretPrompt("a jungle level", "auto").theme.key == "wild");
     assert(interpretPrompt("radiant monument", "auto").theme.key == "radiant");
     assert(interpretPrompt("glowy neon", "auto").theme.key == "neon");
-    for (auto key : { "wild", "radiant" }) {
+    assert(interpretPrompt("frozen crystal level", "auto").theme.key == "frost");
+    assert(interpretPrompt("mechanical", "auto").theme.key == "mono");
+    for (auto key : { "wild", "radiant", "frost", "mono" }) {
         auto const& t = themeByKey(key);
         bool const sectioned = std::strcmp(key, "wild") == 0;
         assert(t.key == key && (!sectioned || t.palettes.size() == 4));

@@ -155,6 +155,52 @@ void pillar(Canvas const& c, double x, double ground, double height, double widt
     vine(c, x - width * 0.45, top, 40 + 60 * c.noise(x, 0, 727), grass, lit, zLayer, zOrder + 4, 1);
 }
 
+// A twisted creeper: two strands winding round each other, with leaves where they cross.
+void twist(Canvas const& c, double x, double top, double length, Role strand, Role leafRole, int zLayer, int zOrder) {
+    int const parts = std::clamp(int(length / 11), 4, 40);
+    for (int side = -1; side <= 1; side += 2) {
+        double px = x, py = top;
+        for (int i = 1; i <= parts; ++i) {
+            double const nx = x + side * 7 * std::sin(i * kPi / 3), ny = top - length * i / parts;
+            line(c, px, py, nx, ny, 3.2, strand, zLayer, zOrder);
+            px = nx;
+            py = ny;
+        }
+    }
+    for (int i = 3; i <= parts; i += 3)
+        leaf(c, x + (i % 2 ? 8 : -8), top - length * i / parts, i % 2 ? 115 : 245, 0.9, leafRole, zLayer, zOrder + 1);
+}
+
+// A hazy slab of rock far off, bearded with moss. No bright lip: it must not look like ground.
+void island(Canvas const& c, double x, double y, double width, Role rock, Role moss, Role lit, int zLayer,
+            int zOrder) {
+    int const parts = std::max(3, int(width / 34));
+    double const step = width / parts;
+    for (int i = 0; i < parts; ++i) {
+        double const px = x - width / 2 + (i + 0.5) * step;
+        double const deep = 20 + 26 * (1 - std::abs(2.0 * i / (parts - 1) - 1)) + 10 * c.noise(x, i, 730);
+        piece(c, kRock + pick(c, x, i, 731, 4), px, y - deep / 2, 0, step * 1.12 / 30, deep / 30, rock, zLayer, zOrder);
+        piece(c, kDrip, px, y - deep - 3, 0, step * 1.1 / 30, 0.9, rock, zLayer, zOrder);
+        piece(c, kDrip, px, y - 6, 0, step * 1.15 / 30, 1.0 + 0.5 * c.noise(x, i, 732), moss, zLayer, zOrder + 2);
+        piece(c, kTuftA + pick(c, x, i, 733, 3), px, y + 7, 0, 1.2, 0.9, i % 2 ? moss : lit, zLayer, zOrder + 2);
+    }
+    vine(c, x - width * 0.3, y - 30, 30 + 40 * c.noise(x, 0, 734), moss, lit, zLayer, zOrder + 1, 0.9);
+    vine(c, x + width * 0.26, y - 30, 24 + 40 * c.noise(x, 0, 735), moss, moss, zLayer, zOrder + 1, 0.8);
+}
+
+// A still pool with lily pads and water flowers.
+void pool(Canvas const& c, double x, double ground, double width) {
+    rect(c, x, ground + 5, width, 12, FarLight, -1, 9);
+    soft(c, x, ground + 12, width * 0.4, Glow, -1, 9);
+    for (int i = 0; i < 6; ++i) {
+        double const px = x - width / 2 + (i + 0.5) * width / 6 + 10 * (c.noise(x, i, 740) - 0.5);
+        double const py = ground + 2 + 8 * c.noise(x, i, 741);
+        piece(c, 3621, px, py, 0, 0.55, 0.15, Leaf, -1, 10);
+        if (i % 3 == 1)
+            for (int k = -1; k <= 1; ++k) leaf(c, px + k * 3, py + 6, k * 45, 0.55, Accent, -1, 11);
+    }
+}
+
 } // namespace
 
 void drawWildBlock(Canvas const& c, LayoutObject const& o, std::function<bool(int, int)> const& solid) {
@@ -354,6 +400,14 @@ void drawWildWorld(Canvas const& c, Area const& a, double spread) {
         piece(c, 3992, x + 110, ground + 60 + 90 * c.noise(x, 0, 769), 0, 4, 2.4, Fog, -3, 8);
     }
 
+    // ---- mossy islands and twisted creepers --------------------------------------
+    i = 0;
+    for (double x = a.minX + 240; x < end && !c.full(); x += 430 * spread, ++i) {
+        double const y = ground + height * (0.36 + 0.3 * c.noise(x, 0, 765));
+        island(c, x, y, 90 + 70 * c.noise(x, 0, 766), Deep1, Deep1, Deep1, -3, 3);
+        twist(c, x + 130, sky - 10, height * (0.45 + 0.4 * c.noise(x, 0, 767)), Deep3, Leaf, -3, 9);
+    }
+
     // ---- near layer: boulders, bushes, crystals --------------------------------
     i = 0;
     for (double x = a.minX + 20; x < end && !c.full(); x += 190 * spread, ++i) {
@@ -422,6 +476,8 @@ void drawWildWorld(Canvas const& c, Area const& a, double spread) {
             foliage(c, x, ground + 10, 24, 15, Deep3, Leaf, -1, 8, leaves);
         }
     }
+
+    for (double x = a.minX + 620; x < end && !c.full(); x += 900 * spread) pool(c, x, ground, 190);
 
     // ---- shafts of light -------------------------------------------------------
     for (double x = a.minX + 180; x < end && !c.full(); x += 420 * spread) {

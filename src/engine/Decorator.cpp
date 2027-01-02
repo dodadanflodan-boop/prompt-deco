@@ -203,7 +203,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
 
     // ---- outlines and edge glow ----
     for (auto const& r : runs) {
-        if (theme.blocks == Blocks::Wild) break; // the terrain has its own soft edges
+        if (theme.blocks == Blocks::Wild || theme.blocks == Blocks::Frost || theme.blocks == Blocks::Mono) break; // own edges
         double const length = (r.to - r.from + 1) * kCell;
         double const mid = (r.from * kCell) + length / 2;
         double const inset = theme.thickLines ? 1.5 : 0.75;
@@ -289,7 +289,9 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     bool const demon = theme.blocks == Blocks::Demon;
     bool const wild = theme.blocks == Blocks::Wild;
     bool const radiant = theme.blocks == Blocks::Radiant;
-    bool const showpiece = demon || wild || radiant; // styles that draw everything themselves
+    bool const frost = theme.blocks == Blocks::Frost;
+    bool const mono = theme.blocks == Blocks::Mono;
+    bool const showpiece = demon || wild || radiant || frost || mono; // styles that draw everything themselves
     // The demon drawings carry their own lights, which the Glow switch turns off.
     auto draw = [&](Piece p) {
         if (showpiece && !options.glow && p.role == Glow) return;
@@ -306,7 +308,9 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
             if (!seen.insert({ std::llround(o.x), std::llround(o.y), std::llround(o.w), std::llround(o.h) }).second) continue;
             if (demon) drawDemonBlock(canvas, o, occupied, minX);
             else if (wild) drawWildBlock(canvas, o, occupied);
-            else drawRadiantBlock(canvas, o, occupied);
+            else if (radiant) drawRadiantBlock(canvas, o, occupied);
+            else if (frost) drawFrostBlock(canvas, o, occupied);
+            else drawMonoBlock(canvas, o, occupied);
         }
     }
     if (options.blockDesign && theme.blocks != Blocks::Panels && !showpiece) {
@@ -328,6 +332,8 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
             if (demon) drawDemonSpike(canvas, o);
             else if (wild) drawWildSpike(canvas, o);
             else if (radiant) drawRadiantSpike(canvas, o);
+            else if (frost) drawFrostSpike(canvas, o);
+            else if (mono) drawMonoSpike(canvas, o);
             else drawSpike(canvas, o, theme.spikeRings);
         }
     }
@@ -357,7 +363,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     if (options.glow) {
         for (auto const& o : layout) {
             if (!o.target || o.kind != Kind::Hazard || (theme.spikeRings > 1 && o.spike)) continue;
-            if (wild) continue;
+            if (wild || frost || mono) continue;
             add({ 503, o.x, o.y, o.flipY ? o.rotation + 180 : o.rotation, 1.2, 1.3, false, false, Glow, 1, 3 });
         }
     }
@@ -372,7 +378,7 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     }
 
     // ---- outer corner lights ----
-    if (options.glow && !wild) {
+    if (options.glow && !wild && !frost && !mono) {
         for (Key k : targetSolid) {
             int const x = keyX(k), y = keyY(k);
             struct Corner { int dx, dy; double rotation; };
@@ -488,7 +494,9 @@ Result decorate(std::vector<LayoutObject> const& layout, Theme const& theme, Opt
     if (showpiece) {
         if (demon) drawDemonWorld(canvas, area, options.spread);
         else if (wild) drawWildWorld(canvas, area, options.spread);
-        else drawRadiantWorld(canvas, area, options.spread);
+        else if (radiant) drawRadiantWorld(canvas, area, options.spread);
+        else if (frost) drawFrostWorld(canvas, area, options.spread);
+        else drawMonoWorld(canvas, area, options.spread);
         // Rather than leave the end of a long level bare, start over with wider gaps.
         if (result.truncated && options.spread < 4) {
             Options wider = options;

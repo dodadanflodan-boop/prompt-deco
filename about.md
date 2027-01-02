@@ -12,7 +12,8 @@ Select objects first to decorate only that part.
 ## Words it understands
 neon, tech, cyberpunk, forest, factory, gears, lava, ice, space, candy, gothic,
 synthwave, minimal, cosmos, mysterious, underwater, castle, extreme demon,
-nature, forest, jungle (Art Nature), radiant, glowing (Glowing Art); color names or codes like #ff8800; "no glow", "detailed", "subtle".
+nature, forest, jungle (Art Nature), radiant, glowing (Glowing Art), ice, frozen, crystal (Ice Art),
+mono, mechanical, machine (Black and White); color names or codes like #ff8800; "no glow", "detailed", "subtle".
 
 ## AI (optional)
 Add a free Gemini API key in the mod settings and tick **Use AI** to describe anything.

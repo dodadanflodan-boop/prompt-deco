@@ -31,7 +31,7 @@ enum Role { Fill = 0, Panel, Line, Glow, Accent, Far, FarLight, Fog, Extra,
 enum class Structure { BlackHole, Planet, Machine, Frames, Castle, Reef, Forest, Crystals, Skyline };
 
 // How single blocks are drawn: with the theme's panel objects, or built from parts.
-enum class Blocks { Panels, Tiles, Wood, Bricks, Demon, Wild, Radiant };
+enum class Blocks { Panels, Tiles, Wood, Bricks, Demon, Wild, Radiant, Frost, Mono };
 
 struct Piece {
     int id = 0;
